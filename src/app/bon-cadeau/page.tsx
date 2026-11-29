@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { serviceClient, isSupabaseConfigured } from '@/lib/supabase/admin';
 import { stripeConfigured } from '@/lib/stripe';
 import { pageHeroCampaign } from '@/lib/campaigns-server';
+import { activeContest } from '@/lib/contests-server';
+import { fmtDate } from '@/lib/contests';
 import Hero from './Hero';
 import Configurator, { type Product } from './Configurator';
 import './bc.css';
@@ -28,6 +30,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
     promo: p.promo_label && (!p.promo_until || p.promo_until >= today) ? p.promo_label : null,
   }));
   const heroCampaign = await pageHeroCampaign();
+  const ac = await activeContest();
+  const contest = ac ? { prize: ac.prize_label, rulesUrl: ac.rules_url, chances: Object.fromEntries(ac.rules.map(r => [r.product_code, r.tickets])), drawLabel: ac.draw_at ? fmtDate(ac.draw_at) : null } : null;
   const initial = products.find(p => p.code === sp.offre)?.code ?? products[0]?.code ?? '';
   const months = products.length ? Math.round(Math.min(...products.map(p => p.validity_days)) / 30.4) : 12;
   return (
@@ -38,7 +42,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
         <div className="bc-wrap">
           {sp.annule && <div className="bc-notice" role="status">Paiement annulé : aucun montant n’a été débité. Vos informations sont conservées, vous pouvez reprendre.</div>}
           {products.length > 0
-            ? <Configurator products={products} paymentEnabled={stripeConfigured()} cancelled={!!sp.annule} initialProduct={products.find(p => p.code === sp.offre)?.code} campaign={/^[0-9a-f-]{36}$/i.test(sp.c ?? '') ? sp.c : undefined} />
+            ? <Configurator contest={contest} products={products} paymentEnabled={stripeConfigured()} cancelled={!!sp.annule} initialProduct={products.find(p => p.code === sp.offre)?.code} campaign={/^[0-9a-f-]{36}$/i.test(sp.c ?? '') ? sp.c : undefined} />
             : <div className="bc-empty">Les bons cadeaux ne sont pas disponibles pour le moment.</div>}
         </div>
       </section>

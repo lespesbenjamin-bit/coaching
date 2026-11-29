@@ -3,6 +3,7 @@ import type Stripe from 'stripe';
 import { serviceClient } from '@/lib/supabase/admin';
 import { getStripe } from '@/lib/stripe';
 import { sendVoucherEmail, type Voucher } from '@/lib/vouchers';
+import { issueTickets } from '@/lib/contests-server';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -23,6 +24,7 @@ export async function POST(req: Request) {
     const { data, error } = await svc.rpc('mark_voucher_paid', { p_session: s.id, p_payment_intent: pi, p_amount: s.amount_total });
     if (error) { console.error('voucher paid error', error.code); return NextResponse.json({ error: 'cannot mark paid' }, { status: error.code === 'P0050' || error.code === 'P0095' ? 200 : 500 }); }   // erreurs métier : inutile de rejouer
     const { data: v } = await svc.from('gift_vouchers').select('id,code,label,credits,amount_cents,status,buyer_name,buyer_email,recipient_name,message,expires_at,email_sent_at').eq('id', data.id).single();
+    if (v && ['paid', 'redeemed'].includes(v.status)) await issueTickets(v.id);      // idempotent : un rejeu ne crée rien ; avant l'e-mail pour que les numéros y figurent
     if (v && v.status === 'paid' && !v.email_sent_at) {
       const r = await sendVoucherEmail(v as Voucher, origin);
       if (r === 'failed') return NextResponse.json({ error: 'email failed' }, { status: 500 });      // Stripe rejouera ; le paiement est déjà enregistré
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
     await svc.from('gift_vouchers').update({ status: 'cancelled', cancel_reason: 'paiement non finalisé' }).eq('stripe_session_id', s.id).eq('status', 'pending');
   } else if (event.type === 'charge.refunded') {
     const c = event.data.object as Stripe.Charge; const pi = typeof c.payment_intent === 'string' ? c.payment_intent : c.payment_intent?.id;
-    if (pi) await svc.rpc('mark_voucher_refunded', { p_payment_intent: pi });
+    if (pi) { const full = c.amount_refunded >= c.amount; const r = await svc.rpc('mark_voucher_refunded', { p_payment_intent: pi, p_full: full }); if (r.error) await svc.rpc('mark_voucher_refunded', { p_payment_intent: pi }); }
   }
   return NextResponse.json({ received: true });
 }
