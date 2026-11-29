@@ -29,13 +29,13 @@ B:()=>`<div class="B" style="position:absolute;inset:0">
 C:()=>`<div class="C" style="position:absolute;inset:0">
  <div class="mast"><span>${T.surtitre}</span><span>${T.signature}</span></div>
  <div class="big"><span class="n d">${T.nombre}</span><span class="u d">${T.unite}</span></div>
- <div class="lotbox"><div class="lot">${T.lot}</div><div class="val">${T.valeur}</div></div>
- <h1 class="d">${T.accroche1.toLowerCase().replace(/^./,m=>m.toUpperCase())}<br><em>${T.accroche2.toLowerCase().replace(/^./,m=>m.toUpperCase())}</em></h1>
+ <div class="lotbox"><div class="tir">${T.tirage}</div><div class="lot">${T.lot}</div><div class="val">${T.valeur}</div></div>
+ <h1 class="d">${T.titreC1.replace('bon cadeau','<em>bon cadeau</em>')}<br>${T.titreC2}</h1>
  <div class="ph"></div><div class="cap">${T.lieu} · Toulouse-Colomiers</div>
- <div class="ch">${T.chances.map(x=>`<div class="c"><small>${x.offre}</small><strong>${x.chance}</strong></div>`).join('')}</div>
- <div class="emo">${T.emotion}</div>
- <div class="men">${T.mentions}</div>
- <div class="foot"><div class="cta"><small>${T.cta}</small><b>${T.url}</b></div><div class="sig">${T.signature}<span>${T.lieu}</span></div></div></div>`};
+ <div class="col">${T.colonne}</div>
+ <div class="ch">${T.chances.map(x=>`<div class="c">${x.tag?`<i class="tag">${x.tag}</i>`:''}<div class="l"><small>${x.offre}</small><strong>= ${x.chance}</strong></div><div class="p">${x.ancien?`<s>${x.ancien}</s>`:''}<b>${x.prix}</b></div></div>`).join('')}</div>
+ <div class="regle">${T.regle}</div>
+ <div class="foot"><div class="btn">${T.ctaBouton} <span>→</span></div><div class="url">${T.url}</div><div class="sig">${T.signature}<span>${T.lieu}</span></div><div class="men">${T.mentions}</div></div></div>`};
 s.innerHTML=(T_[c]||T_.A)();
 document.fonts.ready.then(()=>document.body.dataset.ready=1);
 </script></body></html>

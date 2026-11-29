@@ -66,24 +66,30 @@ html,body{background:#222}
 .C{background:var(--papier);color:var(--encre)}
 .C .mast{position:absolute;left:56px;right:56px;top:44px;display:flex;justify-content:space-between;font-weight:800;font-size:19px;letter-spacing:.26em;padding-bottom:14px;border-bottom:2px solid var(--encre)}
 .C .mast span:last-child{font-weight:600;color:var(--gris);letter-spacing:.2em}
-.C .big{position:absolute;left:46px;top:96px;display:flex;align-items:flex-end}
-.C .n{font-size:350px;line-height:.74;letter-spacing:-.065em;color:var(--encre);padding-right:16px;background:linear-gradient(transparent 72%,var(--volt) 72%,var(--volt) 94%,transparent 94%)}
-.C .u{font-size:130px;line-height:.74;color:#a98a4a;margin-left:2px}
-.C .lotbox{position:absolute;left:690px;top:128px;width:334px}
+.C .big{position:absolute;left:46px;top:92px;display:flex;align-items:flex-end}
+.C .n{font-size:300px;line-height:.74;letter-spacing:-.065em;color:var(--encre);padding-right:14px}
+.C .u{font-size:112px;line-height:.74;color:#a98a4a}
+.C .lotbox{position:absolute;left:640px;top:112px;width:384px}
+.C .tir{display:inline-block;background:var(--volt);color:var(--noir);font-weight:800;font-size:17px;letter-spacing:.14em;text-transform:uppercase;padding:8px 12px;margin-bottom:14px}
 .C .lot{font-weight:800;font-size:24px;letter-spacing:.14em;line-height:1.3}
-.C .val{display:inline-block;margin-top:14px;padding:9px 16px;background:var(--noir);color:var(--champagneClair);font-weight:700;font-size:22px}
-.C h1{position:absolute;left:56px;top:392px;right:56px;font-size:50px;line-height:1.06;letter-spacing:-.015em;text-transform:none;font-weight:800}
-.C h1 em{font-style:inherit}
-.C .ph{position:absolute;left:56px;top:560px;width:560px;height:544px;background:var(--photo) 0 0/560px auto no-repeat var(--noir)}
-.C .cap{position:absolute;left:56px;top:1114px;font-size:15px;letter-spacing:.14em;color:var(--gris);font-weight:600;text-transform:uppercase}
-.C .ch{position:absolute;left:652px;right:56px;top:560px}
-.C .c{padding:14px 0 12px;border-top:2px solid var(--encre)}
-.C .c small{display:block;font-weight:700;font-size:18px;letter-spacing:.16em;text-transform:uppercase;color:var(--gris)}
-.C .c strong{display:inline-block;font-size:52px;line-height:1.1;letter-spacing:-.02em;font-weight:900;font-style:italic;font-stretch:125%;margin-top:2px}
-.C .c:nth-child(3) strong{background:linear-gradient(transparent 58%,var(--volt) 58%,var(--volt) 92%,transparent 92%);padding:0 6px;margin-left:-6px}
-.C .emo{position:absolute;left:652px;right:56px;top:915px;font-size:25px;line-height:1.32;font-weight:500;color:var(--gris)}
-.C .men{position:absolute;left:56px;right:56px;bottom:136px;font-size:14px;line-height:1.3;color:var(--gris)}
-.C .foot{position:absolute;left:0;right:0;bottom:0;height:116px;background:var(--noir);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 56px}
-.C .cta small{display:block;font-size:20px;color:#cfcfc9}
-.C .cta b{display:block;color:var(--volt);font-size:40px;font-weight:800;letter-spacing:-.01em}
-.C .sig{text-align:right;font-weight:800;font-size:17px;letter-spacing:.2em;color:var(--champagne);line-height:1.5}.C .sig span{display:block;color:#9a9b95;font-weight:500;font-size:15px;letter-spacing:.12em}
+.C .val{display:inline-block;margin-top:12px;padding:9px 16px;background:var(--noir);color:var(--champagneClair);font-weight:700;font-size:22px}
+.C h1{position:absolute;left:56px;top:322px;right:56px;font-size:49px;line-height:1.08;letter-spacing:-.015em;text-transform:none;font-weight:800}
+.C h1 em{font-style:inherit;background:linear-gradient(transparent 56%,var(--volt) 56%,var(--volt) 92%,transparent 92%);padding:0 6px;margin:0 -6px}
+.C .ph{position:absolute;left:56px;top:480px;width:560px;height:544px;background:var(--photo) 0 0/560px auto no-repeat var(--noir)}
+.C .cap{position:absolute;left:56px;top:1034px;font-size:15px;letter-spacing:.14em;color:var(--gris);font-weight:600;text-transform:uppercase}
+.C .col{position:absolute;left:652px;right:56px;top:480px;font-weight:800;font-size:18px;letter-spacing:.16em;text-transform:uppercase;padding-bottom:10px}
+.C .ch{position:absolute;left:652px;right:56px;top:516px}
+.C .c{position:relative;display:flex;justify-content:space-between;align-items:center;padding:16px 14px 14px 0;border-top:2px solid var(--encre);min-height:112px}
+.C .c small{display:block;font-weight:700;font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--gris)}
+.C .c strong{display:block;font-size:30px;line-height:1.1;letter-spacing:-.02em;font-weight:900;font-style:italic;font-stretch:125%;margin-top:4px;text-transform:none}
+.C .p{text-align:right}.C .p b{display:block;font-size:50px;line-height:1;font-weight:900;font-style:italic;font-stretch:125%;letter-spacing:-.03em}
+.C .p s{display:block;font-size:20px;color:var(--gris);font-weight:600;margin-bottom:2px}
+.C .c:nth-child(3){background:var(--volt);padding-left:16px;margin-left:-16px;margin-right:-0px;padding-right:16px;border-top-color:var(--encre)}
+.C .tag{position:absolute;right:16px;top:-14px;background:var(--noir);color:var(--volt);font-style:normal;font-weight:800;font-size:14px;letter-spacing:.12em;text-transform:uppercase;padding:5px 10px}
+.C .regle{position:absolute;left:652px;right:56px;top:872px;font-size:21px;line-height:1.32;font-weight:600;color:var(--encre);border-top:2px solid var(--encre);padding-top:14px}
+.C .foot{position:absolute;left:0;right:0;bottom:0;height:262px;background:var(--noir);color:#fff}
+.C .btn{position:absolute;left:56px;top:34px;background:var(--volt);color:var(--noir);font-weight:800;font-size:40px;letter-spacing:-.01em;padding:20px 34px 20px 34px;display:flex;gap:22px;align-items:center}
+.C .btn span{font-size:44px}
+.C .url{position:absolute;left:56px;top:140px;font-size:50px;font-weight:800;letter-spacing:-.015em;color:#fff}
+.C .foot .men{position:absolute;left:56px;right:56px;top:212px;font-size:14px;line-height:1.3;color:#9a9b95}
+.C .sig{position:absolute;right:56px;top:58px;text-align:right;font-weight:800;font-size:18px;letter-spacing:.2em;color:var(--champagne);line-height:1.6}.C .sig span{display:block;color:#9a9b95;font-weight:500;font-size:16px;letter-spacing:.12em}
