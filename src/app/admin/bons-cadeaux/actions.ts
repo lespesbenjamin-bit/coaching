@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { z } from 'zod';
 import { guard, go } from '@/lib/backoffice';
-import { newCode, sendVoucherEmail, normalizeCode, type Voucher } from '@/lib/vouchers';
+import { newCode, sendVoucherEmail, sendVoucherEmailDetailed, normalizeCode, type Voucher } from '@/lib/vouchers';
 
 const to = '/admin/bons-cadeaux';
 const COLS = 'id,code,label,credits,amount_cents,status,buyer_name,buyer_email,recipient_name,message,expires_at,email_sent_at';
@@ -24,8 +24,8 @@ export async function resendVoucher(fd: FormData) {
   const svc = await guard(); const id = z.string().uuid().safeParse(fd.get('id')); if (!id.success) return go(to, undefined, 'Requête invalide');
   const { data: v } = await svc.from('gift_vouchers').select(COLS).eq('id', id.data).single();
   if (!v || v.status !== 'paid') return go(to, undefined, 'Seul un bon payé et non utilisé peut être renvoyé.');
-  const r = await sendVoucherEmail(v as Voucher, await origin(), true);
-  return go(to, r === 'sent' ? `PDF renvoyé à ${v.buyer_email}` : undefined, r === 'sent' ? undefined : 'Envoi impossible (e-mail non configuré ou erreur).');
+  const r = await sendVoucherEmailDetailed(v as Voucher, await origin(), true);
+  return go(to, r.status === 'sent' ? `PDF renvoyé à ${v.buyer_email}` : undefined, r.status === 'sent' ? undefined : `Envoi impossible : ${r.reason ?? 'erreur'}`);
 }
 export async function cancelVoucher(fd: FormData) {
   const svc = await guard(); const p = z.object({ id: z.string().uuid(), reason: z.string().trim().max(200) }).safeParse(Object.fromEntries(fd.entries()));
