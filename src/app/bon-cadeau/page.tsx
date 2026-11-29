@@ -10,7 +10,11 @@ export const metadata: Metadata = {
   title: 'Offrir du padel — bon cadeau cours de padel à Toulouse',
   description: 'Offrez des cours de padel avec Benjamin Lespes à l’Ace Padel Club de Colomiers : bon cadeau PDF envoyé par e-mail, paiement sécurisé.',
   alternates: { canonical: '/bon-cadeau' },
-  openGraph: { title: 'Offrez du padel — bon cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', type: 'website' },
+  openGraph: {
+    title: 'Offrez du padel — bon cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', type: 'website', url: '/bon-cadeau', siteName: 'Coach Padel Toulouse', locale: 'fr_FR',
+    images: [{ url: '/og-bon-cadeau.jpg', width: 1200, height: 630, alt: 'Bon cadeau Coach Padel Toulouse : Benjamin Lespes et le Père Noël avec un bon de 5 cours individuels' }],
+  },
+  twitter: { card: 'summary_large_image', title: 'Offrez du padel — bon cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', images: ['/og-bon-cadeau.jpg'] },
 };
 
 const parisToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
