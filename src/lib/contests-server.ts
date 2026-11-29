@@ -32,3 +32,13 @@ export async function issueTickets(voucherId: string): Promise<void> {
     if (error && !/issue_contest_tickets|does not exist/i.test(error.message)) console.error('issue tickets error', error.code, error.message.slice(0, 120));
   } catch (e) { console.error('issue tickets failed', e instanceof Error ? e.message.slice(0, 120) : e); }
 }
+
+/** Le bandeau « jeu concours » reste affiché tant qu'un concours est programmé ou en cours (même avant l'ouverture) et jusqu'à sa clôture.
+ *  Si les tables n'existent pas encore (migration non appliquée), on garde l'affichage d'origine plutôt que de masquer le bandeau. */
+export async function contestBannerVisible(): Promise<boolean> {
+  try {
+    const { data, error } = await serviceClient().from('contests').select('id').in('status', ['active', 'scheduled']).gt('closes_at', new Date().toISOString()).limit(1);
+    if (error) return true;
+    return (data?.length ?? 0) > 0;
+  } catch { return true; }
+}
