@@ -10,7 +10,7 @@ const ICONS = {
 };
 
 /** En-tête de la page d'achat : même univers que le podium de l'accueil (photo, formules, bouton). Les pastilles pré-remplissent le configurateur. */
-export default function Hero({ products, initial, media, eyebrow, months }: { products: Product[]; initial: string; media: string | null; eyebrow: string | null; months: number }) {
+export default function Hero({ products, initial, media, eyebrow, contest, months }: { products: Product[]; initial: string; media: string | null; eyebrow: string | null; contest: string | null; months: number }) {
   const [sel, setSel] = useState(initial);
   useEffect(() => { const h = (e: Event) => setSel((e as CustomEvent<string>).detail); window.addEventListener('bc-product', h); return () => window.removeEventListener('bc-product', h); }, []);
   const pick = (code: string) => {
@@ -25,6 +25,7 @@ export default function Hero({ products, initial, media, eyebrow, months }: { pr
           {eyebrow && <p className="evs-edition">{gift}{eyebrow}</p>}
           <h1 id="bc-title" className="evs-title">Offrez du <em>padel.</em></h1>
           <p className="evs-desc">Le bon cadeau idéal pour progresser, se perfectionner ou vivre une expérience padel sur mesure avec Benjamin Lespes.</p>
+          {contest && <p className="evs-contest"><span className="evs-cbadge">Jeu concours</span><span className="evs-ctext">{contest}</span></p>}
           <div className="evs-formulas">
             <p className="evs-flabel">Choisissez une formule</p>
             <ul className="evs-flist">

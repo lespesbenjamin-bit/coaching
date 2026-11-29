@@ -30,6 +30,7 @@ function Fields({ c, products }: { c?: Campaign; products: Product[] }) {
       <span>Afficher le prix de référence barré et l’économie. À n’activer que si ce prix est un vrai prix de référence : il doit avoir été réellement pratiqué avant la promotion.</span></label>
     <label className="row-actions" style={{ alignItems: 'flex-start', gap: 8 }}><input type="checkbox" name="show_formulas" defaultChecked={c?.show_formulas ?? false} style={{ width: 'auto' }} />
       <span>Afficher toutes les formules de bons cadeaux (1, 3 et 5 cours, avec leurs prix) sous le bouton.</span></label>
+    <label>Jeu concours : texte du bandeau (160 caractères max ; vide = pas de bandeau)<textarea name="contest_text" rows={2} maxLength={160} defaultValue={c?.contest_text ?? ''} /></label>
     <label>Texte du bouton<input name="cta_label" required maxLength={40} defaultValue={c?.cta_label ?? 'Offrir ce bon cadeau'} /></label>
     <label>Destination du bouton (/bon-cadeau ou https://…)<input name="cta_url" required maxLength={300} defaultValue={c?.cta_url ?? '/bon-cadeau'} /></label>
     <label>Réassurance sous le bouton<input name="reassurance" maxLength={80} defaultValue={c?.reassurance ?? ''} /></label>

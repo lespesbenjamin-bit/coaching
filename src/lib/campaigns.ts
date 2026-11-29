@@ -3,7 +3,7 @@ import { z } from 'zod';
 export type Campaign = {
   id: string; name: string; eyebrow: string | null; title: string; highlight: string | null; description: string | null;
   voucher_product: string | null; price_cents: number | null; reference_price_cents: number | null; show_reference: boolean;
-  cta_label: string; cta_url: string; reassurance: string | null; media_path: string | null; bg_color?: string | null; show_formulas?: boolean;
+  cta_label: string; cta_url: string; reassurance: string | null; media_path: string | null; bg_color?: string | null; show_formulas?: boolean; contest_text?: string | null;
   status: 'draft' | 'published' | 'archived'; starts_on: string | null; ends_on: string | null; priority: number; created_at: string;
 };
 export type Stats = { impressions: number; clicks: number; purchases: number; revenue_cents: number };
@@ -47,6 +47,12 @@ function titleHtml(title: string, hl: string | null) {
   return `${nl(esc(title.slice(0, i)))}<em>${esc(title.slice(i, i + hl.length))}</em>${esc(title.slice(i + hl.length))}`;
 }
 
+/** Bandeau « Jeu concours » (même rendu sur l'accueil et sur la page d'achat). Texte échappé ; rien si le champ est vide. */
+export function contestHtml(text?: string | null) {
+  const t = text?.trim(); if (!t) return '';
+  return `<p class="evs-contest"><span class="evs-cbadge">Jeu concours</span><span class="evs-ctext">${esc(t)}</span></p>`;
+}
+
 export type Formula = { code: string; credits: number; price_cents: number; promo: string | null };
 export type SpotlightInput = { campaign: Campaign; productPriceCents?: number | null; mediaUrl?: string | null; formulas?: Formula[] };
 /** HTML de la section (échappé). `preview` : liens neutralisés, ni suivi ni animation (aperçu de l'administration). */
@@ -67,6 +73,7 @@ export function spotlightHtml({ campaign: c, productPriceCents, mediaUrl, formul
 ${c.eyebrow ? `<p class="evs-edition">${gift}${esc(c.eyebrow)}</p>` : ''}
 <h2 id="evs-title">${titleHtml(c.title, c.highlight)}</h2>
 ${c.description ? `<p class="evs-desc">${esc(c.description)}</p>` : ''}
+${contestHtml(c.contest_text)}
 ${price}
 <a class="evs-btn" href="${href}" data-evs-cta>${esc(c.cta_label)}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 ${c.reassurance ? `<p class="evs-note"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>${esc(c.reassurance)}</p>` : ''}
@@ -97,7 +104,7 @@ export const campaignInput = z.object({
   show_formulas: z.string().optional().transform(v => v === 'on'),
   cta_label: z.string().trim().min(1, 'Le texte du bouton est obligatoire').max(40),
   cta_url: z.string().trim().max(300).regex(/^(https:\/\/[^ ]+|\/([^/ ][^ ]*)?)$/, 'Lien du bouton : adresse https://… ou page du site (/bon-cadeau)'),
-  reassurance: optText(80), bg_color: z.string().trim().regex(/^(#[0-9a-fA-F]{6})?$/, 'Couleur de fond : format #F0EDE6').transform(v => v || null), starts_on: day, ends_on: day,
+  contest_text: z.string().trim().max(160).optional().transform(v => v || null), reassurance: optText(80), bg_color: z.string().trim().regex(/^(#[0-9a-fA-F]{6})?$/, 'Couleur de fond : format #F0EDE6').transform(v => v || null), starts_on: day, ends_on: day,
   priority: z.string().trim().regex(/^\d{1,3}$/, 'Priorité : nombre entre 0 et 100').transform(Number).refine(n => n <= 100, 'Priorité : 0 à 100'),
 }).refine(d => !d.starts_on || !d.ends_on || d.ends_on >= d.starts_on, { message: 'La date de fin précède la date de début', path: ['ends_on'] })
   .refine(d => !d.show_reference || (d.reference !== null), { message: 'Indiquez le prix de référence pour pouvoir l’afficher', path: ['reference'] });

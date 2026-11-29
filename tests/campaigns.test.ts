@@ -43,6 +43,15 @@ describe('campagnes', () => {
     expect(h).toContain('/bon-cadeau?offre=single&amp;c=11111111-1111-4111-8111-111111111111'); expect(h).toContain('class="evs-f is-on"'); expect(h).toContain('45\u00a0€'); expect(h).toContain('Offre de Noël');
     expect(spotlightHtml({ campaign: { ...base, show_formulas: true }, formulas: f }, { preview: true })).not.toContain('/bon-cadeau?offre');
   });
+  it('jeu concours : bandeau échappé, absent si vide, limité à 160 caractères', () => {
+    expect(spotlightHtml({ campaign: base })).not.toContain('evs-contest');
+    const h = spotlightHtml({ campaign: { ...base, contest_text: '10 séances <b>à gagner</b>' } });
+    expect(h).toContain('Jeu concours'); expect(h).toContain('10 séances &lt;b&gt;à gagner&lt;/b&gt;'); expect(h).not.toContain('<b>à gagner');
+    expect(spotlightHtml({ campaign: { ...base, contest_text: '  ' } })).not.toContain('evs-contest');
+    const ok = { name: 'N', eyebrow: '', title: 'T', highlight: '', description: '', voucher_product: '', price: '', reference: '', cta_label: 'Go', cta_url: '/bon-cadeau', reassurance: '', bg_color: '', starts_on: '', ends_on: '', priority: '0' };
+    expect(campaignInput.safeParse({ ...ok, contest_text: 'x'.repeat(160) }).success).toBe(true);
+    expect(campaignInput.safeParse({ ...ok, contest_text: 'x'.repeat(161) }).success).toBe(false);
+  });
   it('formulaire : validation', () => {
     const ok = { name: 'N', eyebrow: '', title: 'T', highlight: '', description: '', voucher_product: 'pack5', price: '', reference: '225', show_reference: 'on', cta_label: 'Go', cta_url: '/bon-cadeau', reassurance: '', bg_color: '', starts_on: '', ends_on: '2026-12-31', priority: '10' };
     const p = campaignInput.safeParse(ok); expect(p.success).toBe(true); if (p.success) { expect(p.data.reference).toBe(22500); expect(p.data.show_reference).toBe(true); expect(p.data.starts_on).toBeNull(); }
