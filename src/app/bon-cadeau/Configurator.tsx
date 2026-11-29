@@ -33,6 +33,16 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
   useEffect(() => { try { sessionStorage.setItem(KEY, JSON.stringify(d)); } catch { /* ignoré */ } }, [d]);
   useEffect(() => { if (first.current) { first.current = false; return; } heading.current?.focus({ preventScroll: true }); }, [step]);
 
+  // Échanges avec les pastilles de l'en-tête : choix d'une formule (entrée) et formule courante (sortie)
+  useEffect(() => { const h = (e: Event) => { const code = (e as CustomEvent<string>).detail; if (products.some(x => x.code === code)) set('product', code); }; window.addEventListener('bc-pick', h); return () => window.removeEventListener('bc-pick', h); }, [products]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { window.dispatchEvent(new CustomEvent('bc-product', { detail: d.product })); }, [d.product]);
+  // La barre fixe (mobile) n'apparaît que lorsque le configurateur est à l'écran
+  const [barOn, setBarOn] = useState(false);
+  useEffect(() => {
+    const el = document.getElementById('configurateur'); if (!el || !('IntersectionObserver' in window)) { setBarOn(true); return; }
+    const io = new IntersectionObserver(([e]) => setBarOn(e.isIntersecting), { threshold: 0.08 }); io.observe(el); return () => io.disconnect();
+  }, []);
+
   const p = products.find(x => x.code === d.product)!; const t = tier(p);
   const months = Math.round(p.validity_days / 30.4);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => { setD(o => ({ ...o, [k]: v })); setErrors(e => ({ ...e, [k]: undefined })); };
@@ -171,7 +181,7 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
         <p className="bc-fine">Aperçu indicatif : le code personnel figure uniquement sur le bon PDF reçu après paiement.</p>
       </aside>
 
-      <div className="bc-bar" role="region" aria-label="Montant et validation">
+      <div className={`bc-bar${barOn ? ' is-on' : ''}`} role="region" aria-label="Montant et validation">
         <div><small>Total</small><b>{eur(p.price_cents)}</b></div>
         <button type="button" className="bc-btn bc-btn--primary" onClick={next} disabled={busy || (last && !paymentEnabled)}>{last ? (busy ? 'Redirection…' : 'Payer') : 'Continuer'}</button>
       </div>

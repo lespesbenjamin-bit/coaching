@@ -64,3 +64,13 @@
 .evs .evs-save{border-radius:999px!important}
 .evs .evs-f{border-radius:14px!important}
 @media(max-width:959px){.evs .evs-podium{border-radius:24px!important}}
+/* En-tête de la page d'achat (réutilise le podium) */
+.evs .evs-title{margin:0;font-size:clamp(34px,4.4vw,58px);font-weight:700;line-height:1.04;letter-spacing:-.035em;color:var(--k);font-family:inherit;font-style:normal;text-transform:none}
+.evs .evs-title em{font-style:normal;color:var(--ol)}
+.evs .evs-title + .evs-desc{margin-top:16px}
+.evs button.evs-f{font:inherit;color:var(--k);text-align:left;cursor:pointer;width:100%;appearance:none}
+.evs ul.evs-trust{display:flex;flex-wrap:wrap;gap:8px 18px;margin:18px 0 0;padding:0;list-style:none}
+.evs .evs-trust li{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:var(--k2)}
+.evs .evs-trust svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--k);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.evs .evs-copy .evs-formulas{margin-top:22px}
+.evs .evs-edition + .evs-title{margin-top:16px}
