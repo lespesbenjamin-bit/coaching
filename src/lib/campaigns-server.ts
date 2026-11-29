@@ -1,3 +1,4 @@
+import { activeContest } from './contests-server';
 import 'server-only';
 import { serviceClient, isSupabaseConfigured } from '@/lib/supabase/admin';
 import { supabaseUrl } from '@/lib/supabase/url';
@@ -26,6 +27,7 @@ export async function activeSpotlightHtml(): Promise<string | null> {
   const { data, error } = await serviceClient().from('campaigns').select('*').eq('status', 'published');
   if (error || !data?.length) return null;
   const c = pickActive(data as Campaign[]); if (!c) return null;
+  if (c.contest_text && !(await activeContest())) c.contest_text = null;     // jeu clos ou non ouvert : la mention disparaît
   return spotlightHtml({ campaign: c, productPriceCents: await productPrice(c.voucher_product), mediaUrl: mediaUrl(c.media_path), formulas: c.show_formulas ? await activeFormulas() : [] });
 }
 
@@ -35,5 +37,5 @@ export async function pageHeroCampaign(): Promise<{ eyebrow: string | null; medi
   const { data, error } = await serviceClient().from('campaigns').select('*').eq('status', 'published');
   if (error || !data?.length) return null;
   const c = pickActive(data as Campaign[]); if (!c) return null;
-  return { eyebrow: c.eyebrow, media: mediaUrl(c.media_path), contest: c.contest_text ?? null };
+  return { eyebrow: c.eyebrow, media: mediaUrl(c.media_path), contest: c.contest_text && (await activeContest()) ? c.contest_text : null };
 }

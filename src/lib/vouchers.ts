@@ -1,3 +1,5 @@
+import { ticketsForVoucher } from './contests-server';
+import { contestEmailHtml } from './contests';
 import 'server-only';
 import { randomInt } from 'node:crypto';
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
@@ -69,10 +71,10 @@ export async function sendVoucherEmailDetailed(v: Voucher, origin: string, force
   if (!emailConfigured()) { console.error('voucher email: RESEND_API_KEY ou EMAIL_FROM manquant'); return { status: 'not_configured', reason: 'RESEND_API_KEY ou EMAIL_FROM non défini sur Vercel' }; }
   if (v.email_sent_at && !force) return { status: 'already' };
   try {
-    const pdf = await buildVoucherPdf(v, origin); const resend = new Resend(process.env.RESEND_API_KEY);
+    const pdf = await buildVoucherPdf(v, origin); const tk = await ticketsForVoucher(v.id); const contestHtml = tk ? contestEmailHtml(tk.contest, tk.codes, origin) : ''; const resend = new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
       from: process.env.EMAIL_FROM!, to: v.buyer_email, subject: 'Votre bon cadeau Coach Padel Toulouse',
-      html: `<p>Bonjour ${esc(v.buyer_name)},</p><p>Merci pour votre achat ! Vous trouverez en pièce jointe votre bon cadeau : <b>${esc(v.label)}</b>.</p><p>Il suffit de l'imprimer ou de le transférer à la personne que vous souhaitez gâter. Le code est valable jusqu'à la date indiquée sur le bon.</p><p>Benjamin — Coach Padel Toulouse</p>`,
+      html: `<p>Bonjour ${esc(v.buyer_name)},</p><p>Merci pour votre achat ! Vous trouverez en pièce jointe votre bon cadeau : <b>${esc(v.label)}</b>.</p><p>Il suffit de l'imprimer ou de le transférer à la personne que vous souhaitez gâter. Le code est valable jusqu'à la date indiquée sur le bon.</p><p>Benjamin — Coach Padel Toulouse</p>${contestHtml}`,
       attachments: [{ filename: `bon-cadeau-${v.code}.pdf`, content: Buffer.from(pdf) }],
     }, { idempotencyKey: `voucher:${v.id}${force ? ':' + Date.now() : ''}` });
     if (error) throw new Error(error.message);

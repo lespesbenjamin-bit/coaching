@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import VoucherCard from '@/components/bc/VoucherCard';
 
+export type ContestInfo = { prize: string; rulesUrl: string; chances: Record<string, number>; drawLabel: string | null };
 export type Product = { code: string; label: string; description: string | null; credits: number; price_cents: number; validity_days: number; promo: string | null };
 type Draft = { product: string; recipient: string; message: string; name: string; email: string };
 type Errors = Partial<Record<'product' | 'recipient' | 'message' | 'name' | 'email' | 'accept', string>>;
@@ -18,7 +19,7 @@ const tier = (p: Product) => TIERS[p.code] ?? { name: p.label, title: `${p.credi
 const KEY = 'bc-draft-v1';
 const ICON: Record<string, string> = { one: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21a8 8 0 0 1 16 0', group: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM17 10a2.5 2.5 0 1 0 0-5M3 20a6 6 0 0 1 12 0M16 14a5 5 0 0 1 5 5', gift: 'M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7ZM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7Z' };
 
-export default function Configurator({ products, paymentEnabled, cancelled, initialProduct, campaign }: { products: Product[]; paymentEnabled: boolean; cancelled: boolean; initialProduct?: string; campaign?: string }) {
+export default function Configurator({ products, paymentEnabled, cancelled, initialProduct, campaign, contest }: { products: Product[]; paymentEnabled: boolean; cancelled: boolean; initialProduct?: string; campaign?: string; contest?: ContestInfo | null }) {
   const [step, setStep] = useState(0);
   const [d, setD] = useState<Draft>({ product: initialProduct ?? products[0].code, recipient: '', message: '', name: '', email: '' });
   const [accept, setAccept] = useState(false);
@@ -112,8 +113,10 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
                   <b className="bc-offer-title">{tt.title}</b>
                   <span className="bc-offer-text">{tt.text}</span>
                   <span className="bc-price">{eur(x.price_cents)}</span>
+                  {contest?.chances[x.code] ? <span className="bc-chance">{contest.chances[x.code]} chance{contest.chances[x.code] > 1 ? 's' : ''} au jeu concours</span> : null}
                 </label>); })}
             </div>
+            {contest && <aside className="bc-contest" aria-label="Jeu concours"><b>Jeu concours : {contest.prize} à gagner</b><span>Chaque bon acheté donne des chances au tirage au sort{contest.drawLabel ? ` du ${contest.drawLabel}` : ''}. Vos numéros vous sont envoyés par e-mail. <a href={contest.rulesUrl} target="_blank" rel="noopener">Règlement et participation gratuite</a></span></aside>}
             {errors.product && <p className="bc-err" role="alert">{errors.product}</p>}
           </>}
 
@@ -156,6 +159,7 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
               <li>Le bon PDF est envoyé par e-mail une fois le paiement confirmé par notre prestataire.</li>
               <li>Le paiement est sécurisé : vos coordonnées bancaires ne transitent jamais par ce site.</li>
             </ul>
+            {contest && <p className="bc-contest-line">Jeu concours : cet achat vous donne <b>{contest.chances[d.product] ?? 0} chance{(contest.chances[d.product] ?? 0) > 1 ? 's' : ''}</b> de gagner {contest.prize}. <a href={contest.rulesUrl} target="_blank" rel="noopener">Consulter le règlement avant de payer</a></p>}
             <details className="bc-terms"><summary>Conditions du bon cadeau</summary><ul>
               <li>Les cours se réservent selon les disponibilités, avec le code du bon, depuis l’espace joueur ou directement auprès du coach.</li>
               <li>Le bon n’est ni échangeable contre de l’argent ni prolongeable. Un code ne peut être utilisé qu’une fois.</li>
