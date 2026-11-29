@@ -1,0 +1,89 @@
+@font-face{font-family:"Archivo Expanded";src:url("../public/fonts/archivo-latin-wdth-italic.woff2") format("woff2");font-weight:100 900;font-stretch:62% 125%;font-style:italic}
+@font-face{font-family:"Hanken Grotesk";src:url("../public/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2");font-weight:100 900;font-style:normal}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#222}
+.stage{position:relative;overflow:hidden;width:1080px;font-family:"Hanken Grotesk",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.stage.post{height:1350px}
+.d{font-family:"Archivo Expanded","Arial Black",sans-serif;font-style:italic;font-stretch:125%;font-weight:900;text-transform:uppercase}
+.stage div,.stage span,.stage p{position:relative}
+.abs{position:absolute !important}
+
+/* ================= A — CHRISTMAS PREMIUM ================= */
+.A{background:var(--noir);color:#fff}
+.A .ph{position:absolute;left:0;right:0;top:190px;height:760px;background:var(--photo) 0 -150px/1080px auto no-repeat;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 16%,#000 70%,transparent 100%)}
+.A .vig{position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 40%,transparent 55%,rgba(0,0,0,.55))}
+.A .sur{position:absolute;left:56px;top:54px;right:56px;display:flex;align-items:center;gap:20px;font-weight:700;font-size:21px;letter-spacing:.34em;color:var(--champagne)}
+.A .sur:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--champagne),transparent)}
+.A h1{position:absolute;left:56px;top:100px;font-size:58px;line-height:1.02;letter-spacing:-.01em}
+.A h1 b{color:var(--champagneClair)}
+.A .big{position:absolute;left:36px;top:822px;display:flex;align-items:flex-end}
+.A .n{font-size:335px;line-height:.74;letter-spacing:-.06em;background:linear-gradient(180deg,#f6ebc8 8%,#d6bb82 52%,#9c8049 100%);-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:20px}
+.A .u{font-size:128px;line-height:.74;color:var(--champagne);margin-left:-6px}
+.A .lotbox{position:absolute;left:668px;top:900px;width:360px}
+.A .lot{font-weight:800;font-size:25px;letter-spacing:.14em;line-height:1.3;color:#fff;font-style:normal}
+.A .val{display:inline-block;margin-top:16px;padding:10px 18px;border:1.5px solid var(--champagne);color:var(--champagneClair);font-weight:700;font-size:23px;letter-spacing:.04em}
+.A .ch{position:absolute;left:56px;right:56px;top:1072px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.A .c{border:1.5px solid rgba(214,187,130,.55);background:rgba(11,13,12,.8);padding:12px 18px 12px;min-height:92px}
+.A .c small{display:block;font-size:19px;letter-spacing:.16em;text-transform:uppercase;color:#cfcfc9;font-weight:600}
+.A .c strong{display:block;margin-top:4px;font-size:32px;font-weight:800;color:#fff;letter-spacing:-.01em}
+.A .dots{display:flex;gap:8px;margin-top:10px}.A .dots i{width:13px;height:13px;border-radius:50% !important;background:var(--champagne)}
+.A .c:nth-child(3){background:linear-gradient(135deg,rgba(214,187,130,.28),rgba(11,13,12,.8));border-color:var(--champagne)}
+.A .foot{position:absolute;left:56px;right:56px;bottom:58px;display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
+.A .cta small{display:block;font-size:22px;color:#cfcfc9;font-weight:500}
+.A .cta b{display:block;font-size:44px;color:var(--volt);font-weight:800;letter-spacing:-.01em;margin-top:2px}
+.A .sig{text-align:right;font-weight:800;font-size:19px;letter-spacing:.2em;color:var(--champagne);line-height:1.5}
+.A .sig span{display:block;font-weight:500;color:#9a9b95;letter-spacing:.12em;font-size:17px}
+.A .men{position:absolute;left:56px;right:56px;bottom:14px;font-size:14.5px;line-height:1.3;color:#7d7f79}
+
+/* ================= B — SPORT CAMPAIGN ================= */
+.B{background:var(--volt);color:var(--noir)}
+.B .bar{position:absolute;left:0;right:0;top:0;height:66px;background:var(--noir);display:flex;justify-content:space-between;align-items:center;padding:0 48px;color:var(--volt);font-weight:800;font-size:21px;letter-spacing:.28em}
+.B .bar span:last-child{color:#fff;letter-spacing:.2em;font-size:18px}
+.B .n{position:absolute;left:-34px;top:10px;font-size:880px;line-height:.86;letter-spacing:-.075em;color:var(--noir);white-space:nowrap}
+.B .ph{position:absolute;left:0;right:0;top:540px;bottom:0;background:var(--photo) 0 -118px/1080px auto no-repeat var(--noir);clip-path:polygon(0 110px,100% 0,100% 100%,0 100%)}
+.B .ph:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,13,12,0) 40%,rgba(11,13,12,.92) 88%)}
+.B .acc{position:absolute;left:0;top:468px;transform:skewX(-9deg);transform-origin:left}
+.B .acc div{display:inline-block;background:var(--noir);color:var(--volt);padding:10px 30px 8px 52px;font-size:46px;line-height:1.08;margin-bottom:8px;display:block;width:max-content}
+.B .acc div:last-child{background:#fff;color:var(--noir)}
+.B .sticker{position:absolute;right:40px;top:640px;background:var(--volt);color:var(--noir);padding:16px 22px 14px;transform:rotate(4deg);text-align:left}
+.B .sticker b{display:block;font-size:30px;line-height:1.05;letter-spacing:.01em;font-style:italic;font-stretch:125%;font-weight:900;text-transform:uppercase}
+.B .sticker span{display:block;margin-top:6px;font-weight:800;font-size:23px}
+.B .ch{position:absolute;left:40px;right:40px;top:1040px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.B .c{background:#fff;color:var(--noir);padding:12px 18px 12px;display:flex;align-items:center;gap:14px}
+.B .c .k{font-size:84px;line-height:.8;font-style:italic;font-stretch:125%;font-weight:900;color:var(--noir)}
+.B .c small{display:block;font-weight:800;font-size:20px;letter-spacing:.08em;text-transform:uppercase;line-height:1.15}
+.B .c small b{display:block;font-size:19px;color:#555752;font-weight:600;letter-spacing:.04em;text-transform:none;margin-top:3px}
+.B .c:nth-child(3){background:var(--volt)}
+.B .c:nth-child(2){background:#f3f3ee}
+.B .foot{position:absolute;left:40px;right:40px;top:1176px;display:flex;justify-content:space-between;align-items:flex-end}
+.B .cta small{display:block;color:#fff;font-size:22px;font-weight:500}
+.B .cta b{display:block;color:var(--volt);font-size:48px;font-weight:800;letter-spacing:-.015em}
+.B .sig{text-align:right;color:#fff;font-weight:800;font-size:18px;letter-spacing:.2em;line-height:1.5}.B .sig span{display:block;color:#a9aaa4;font-weight:500;font-size:16px;letter-spacing:.12em}
+.B .men{position:absolute;left:40px;right:40px;bottom:14px;font-size:14.5px;line-height:1.3;color:#9a9b95}
+
+/* ================= C — EDITORIAL CHRISTMAS ================= */
+.C{background:var(--papier);color:var(--encre)}
+.C .mast{position:absolute;left:56px;right:56px;top:44px;display:flex;justify-content:space-between;font-weight:800;font-size:19px;letter-spacing:.26em;padding-bottom:14px;border-bottom:2px solid var(--encre)}
+.C .mast span:last-child{font-weight:600;color:var(--gris);letter-spacing:.2em}
+.C .big{position:absolute;left:46px;top:96px;display:flex;align-items:flex-end}
+.C .n{font-size:350px;line-height:.74;letter-spacing:-.065em;color:var(--encre);padding-right:16px;background:linear-gradient(transparent 72%,var(--volt) 72%,var(--volt) 94%,transparent 94%)}
+.C .u{font-size:130px;line-height:.74;color:#a98a4a;margin-left:2px}
+.C .lotbox{position:absolute;left:690px;top:128px;width:334px}
+.C .lot{font-weight:800;font-size:24px;letter-spacing:.14em;line-height:1.3}
+.C .val{display:inline-block;margin-top:14px;padding:9px 16px;background:var(--noir);color:var(--champagneClair);font-weight:700;font-size:22px}
+.C h1{position:absolute;left:56px;top:392px;right:56px;font-size:50px;line-height:1.06;letter-spacing:-.015em;text-transform:none;font-weight:800}
+.C h1 em{font-style:inherit}
+.C .ph{position:absolute;left:56px;top:560px;width:560px;height:544px;background:var(--photo) 0 0/560px auto no-repeat var(--noir)}
+.C .cap{position:absolute;left:56px;top:1114px;font-size:15px;letter-spacing:.14em;color:var(--gris);font-weight:600;text-transform:uppercase}
+.C .ch{position:absolute;left:652px;right:56px;top:560px}
+.C .c{padding:14px 0 12px;border-top:2px solid var(--encre)}
+.C .c small{display:block;font-weight:700;font-size:18px;letter-spacing:.16em;text-transform:uppercase;color:var(--gris)}
+.C .c strong{display:inline-block;font-size:52px;line-height:1.1;letter-spacing:-.02em;font-weight:900;font-style:italic;font-stretch:125%;margin-top:2px}
+.C .c:nth-child(3) strong{background:linear-gradient(transparent 58%,var(--volt) 58%,var(--volt) 92%,transparent 92%);padding:0 6px;margin-left:-6px}
+.C .emo{position:absolute;left:652px;right:56px;top:915px;font-size:25px;line-height:1.32;font-weight:500;color:var(--gris)}
+.C .men{position:absolute;left:56px;right:56px;bottom:136px;font-size:14px;line-height:1.3;color:var(--gris)}
+.C .foot{position:absolute;left:0;right:0;bottom:0;height:116px;background:var(--noir);color:#fff;display:flex;justify-content:space-between;align-items:center;padding:0 56px}
+.C .cta small{display:block;font-size:20px;color:#cfcfc9}
+.C .cta b{display:block;color:var(--volt);font-size:40px;font-weight:800;letter-spacing:-.01em}
+.C .sig{text-align:right;font-weight:800;font-size:17px;letter-spacing:.2em;color:var(--champagne);line-height:1.5}.C .sig span{display:block;color:#9a9b95;font-weight:500;font-size:15px;letter-spacing:.12em}

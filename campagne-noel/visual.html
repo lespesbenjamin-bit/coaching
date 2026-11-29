@@ -1,0 +1,41 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Visuel</title>
+<link rel="stylesheet" href="styles.css"><script src="config.js"></script></head>
+<body style="margin:0"><div id="stage" class="stage post"></div>
+<script>
+const C=window.CAMPAGNE,T=C.textes,q=new URLSearchParams(location.search),c=(q.get('c')||'A').toUpperCase();
+const s=document.getElementById('stage');
+for(const k in C.couleurs)s.style.setProperty('--'+k,C.couleurs[k]);
+s.style.setProperty('--photo',`url("${C.photo}")`);
+const dots=n=>'<div class="dots">'+'<i></i>'.repeat(n)+'</div>';
+const T_={
+A:()=>`<div class="A" style="position:absolute;inset:0">
+ <div class="ph"></div><div class="vig"></div>
+ <div class="sur">${T.surtitre}</div>
+ <h1 class="d">${T.accroche1}<br><b>${T.accroche2}</b></h1>
+ <div class="big"><span class="n d">${T.nombre}</span><span class="u d">${T.unite}</span></div>
+ <div class="lotbox"><div class="lot">${T.lot}</div><div class="val">${T.valeur}</div></div>
+ <div class="ch">${T.chances.map(x=>`<div class="c"><small>${x.offre}</small><strong>= ${x.chance}</strong>${dots(x.n)}</div>`).join('')}</div>
+ <div class="foot"><div class="cta"><small>${T.cta}</small><b>${T.url}</b></div><div class="sig">${T.signature}<span>${T.lieu}</span></div></div>
+ <div class="men">${T.mentions}</div></div>`,
+B:()=>`<div class="B" style="position:absolute;inset:0">
+ <div class="bar"><span>${T.surtitre}</span><span>${T.signature}</span></div>
+ <div class="n d">${T.nombre}</div>
+ <div class="ph"></div>
+ <div class="acc d"><div>${T.accroche1}</div><div>${T.accroche2}</div></div>
+ <div class="sticker"><b>${T.nombre}${T.unite}<br>${T.lot}</b><span>${T.valeur}</span></div>
+ <div class="ch">${T.chances.map((x,i)=>`<div class="c"><span class="k">${x.n}</span><small>${x.offre.replace(/^\d+ /,"")}<b>= ${x.chance}</b></small></div>`).join('')}</div>
+ <div class="foot"><div class="cta"><small>${T.cta}</small><b>${T.url}</b></div><div class="sig">${T.lieu}</div></div>
+ <div class="men">${T.mentions}</div></div>`,
+C:()=>`<div class="C" style="position:absolute;inset:0">
+ <div class="mast"><span>${T.surtitre}</span><span>${T.signature}</span></div>
+ <div class="big"><span class="n d">${T.nombre}</span><span class="u d">${T.unite}</span></div>
+ <div class="lotbox"><div class="lot">${T.lot}</div><div class="val">${T.valeur}</div></div>
+ <h1 class="d">${T.accroche1.toLowerCase().replace(/^./,m=>m.toUpperCase())}<br><em>${T.accroche2.toLowerCase().replace(/^./,m=>m.toUpperCase())}</em></h1>
+ <div class="ph"></div><div class="cap">${T.lieu} · Toulouse-Colomiers</div>
+ <div class="ch">${T.chances.map(x=>`<div class="c"><small>${x.offre}</small><strong>${x.chance}</strong></div>`).join('')}</div>
+ <div class="emo">${T.emotion}</div>
+ <div class="men">${T.mentions}</div>
+ <div class="foot"><div class="cta"><small>${T.cta}</small><b>${T.url}</b></div><div class="sig">${T.signature}<span>${T.lieu}</span></div></div></div>`};
+s.innerHTML=(T_[c]||T_.A)();
+document.fonts.ready.then(()=>document.body.dataset.ready=1);
+</script></body></html>

@@ -1,0 +1,42 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Campagne de Noël — prévisualisation</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>
+body{margin:0;background:#16181a;color:#eee;font:15px/1.4 system-ui,sans-serif;display:flex;min-height:100vh}
+aside{width:290px;padding:24px;background:#0b0d0c;border-right:1px solid #2a2d2b;flex:none}
+h1{font-size:16px;margin:0 0 4px;letter-spacing:.04em}p.s{margin:0 0 22px;color:#9a9b95;font-size:13px}
+h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#d9ff3f;margin:20px 0 8px}
+button,a.b{box-sizing:border-box;display:block;width:100%;text-align:left;background:#1b1e1c;color:#eee;border:1px solid #2f332f;padding:11px 12px;margin-bottom:8px;border-radius:8px;font:inherit;cursor:pointer;text-decoration:none}
+button.on{border-color:#d9ff3f;background:#232a12}button:disabled{opacity:.4;cursor:not-allowed}
+button.go{background:#d9ff3f;color:#0b0d0c;font-weight:700;border-color:#d9ff3f;text-align:center}
+small{display:block;color:#9a9b95;font-size:12px;margin-top:2px}
+main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:24px;overflow:auto}
+#wrap{transform-origin:top left}iframe{border:0;display:block;background:#000}
+</style></head><body>
+<aside>
+ <h1>CAMPAGNE DE NOËL</h1><p class="s">Prévisualisation · hors site public</p>
+ <h2>Concept</h2>
+ <button data-c="A" class="on">A — Christmas Premium<small>Fond sombre, or champagne, 10 monumental</small></button>
+ <button data-c="B">B — Sport Campaign<small>Volt + noir, typographie massive, diagonale</small></button>
+ <button data-c="C">C — Editorial Christmas<small>Papier chaud, mise en page magazine</small></button>
+ <h2>Format</h2>
+ <button data-f="post" class="on">Publication portrait 1080 × 1350</button>
+ <button disabled>Story 1080 × 1920 · après validation</button>
+ <button disabled>Carré 1080 × 1080 · après validation</button>
+ <h2>Export</h2>
+ <button class="go" id="exp">Télécharger en PNG</button>
+ <a class="b" id="bare" target="_blank">Ouvrir le visuel seul ↗</a>
+ <p class="s" style="margin-top:14px">Textes, couleurs et photo : fichier <b>config.js</b>.</p>
+</aside>
+<main><div id="wrap"><iframe id="fr" width="1080" height="1350"></iframe></div></main>
+<script src="vendor/html-to-image.js"></script>
+<script>
+let c='A';const fr=document.getElementById('fr'),wrap=document.getElementById('wrap');
+function fit(){const k=Math.min(1,(innerWidth-290-48)/1080,(innerHeight-48)/1350);wrap.style.transform=`scale(${k})`;wrap.style.width='1080px';wrap.style.height=1350*k+'px';}
+function load(){fr.src=`visual.html?c=${c}`;document.getElementById('bare').href=`visual.html?c=${c}`;}
+document.querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{c=b.dataset.c;document.querySelectorAll('button[data-c]').forEach(x=>x.classList.toggle('on',x===b));load();});
+document.getElementById('exp').onclick=async()=>{
+  const d=fr.contentDocument;await d.fonts.ready;const el=d.getElementById('stage');
+  const url=await htmlToImage.toPng(el,{width:1080,height:1350,pixelRatio:1,cacheBust:true});
+  const a=document.createElement('a');a.href=url;a.download=`noel-concept-${c}-1080x1350.png`;a.click();};
+addEventListener('resize',fit);fit();load();
+</script></body></html>
