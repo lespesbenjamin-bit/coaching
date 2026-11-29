@@ -62,9 +62,12 @@ export function emailConfigured() { return Boolean(process.env.RESEND_API_KEY &&
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
 /** Envoie le bon (PDF) à l'acheteur. Marque email_sent_at ; sans effet si déjà envoyé. */
-export async function sendVoucherEmail(v: Voucher, origin: string, force = false): Promise<'sent' | 'already' | 'not_configured' | 'failed'> {
-  if (!emailConfigured()) return 'not_configured';
-  if (v.email_sent_at && !force) return 'already';
+export type EmailStatus = 'sent' | 'already' | 'not_configured' | 'failed';
+export async function sendVoucherEmail(v: Voucher, origin: string, force = false): Promise<EmailStatus> { return (await sendVoucherEmailDetailed(v, origin, force)).status; }
+/** Comme sendVoucherEmail, avec la raison de l'échec (message du service d'envoi, sans donnée personnelle) : journalisée côté serveur et affichée à l'administrateur. */
+export async function sendVoucherEmailDetailed(v: Voucher, origin: string, force = false): Promise<{ status: EmailStatus; reason?: string }> {
+  if (!emailConfigured()) { console.error('voucher email: RESEND_API_KEY ou EMAIL_FROM manquant'); return { status: 'not_configured', reason: 'RESEND_API_KEY ou EMAIL_FROM non défini sur Vercel' }; }
+  if (v.email_sent_at && !force) return { status: 'already' };
   try {
     const pdf = await buildVoucherPdf(v, origin); const resend = new Resend(process.env.RESEND_API_KEY);
     const { error } = await resend.emails.send({
@@ -76,6 +79,6 @@ export async function sendVoucherEmail(v: Voucher, origin: string, force = false
     await serviceClient().from('gift_vouchers').update({ email_sent_at: new Date().toISOString() }).eq('id', v.id);
     if (process.env.ADMIN_NOTIFY_EMAIL && !force) await resend.emails.send({ from: process.env.EMAIL_FROM!, to: process.env.ADMIN_NOTIFY_EMAIL, subject: `Bon cadeau vendu : ${v.label}`,
       html: `<p>${esc(v.buyer_name)} (${esc(v.buyer_email)}) vient d'acheter <b>${esc(v.label)}</b> (${euros(v.amount_cents)}).</p><p>Suivi : /admin/bons-cadeaux</p>` }).catch(() => undefined);
-    return 'sent';
-  } catch { return 'failed'; }
+    return { status: 'sent' };
+  } catch (e) { const reason = e instanceof Error ? e.message.slice(0, 200) : 'erreur inconnue'; console.error('voucher email failed:', reason); return { status: 'failed', reason }; }
 }
