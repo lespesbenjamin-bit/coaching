@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
+import Stats from '@/components/Stats';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.coachpadeltoulouse.fr'),
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <nav><a href="/">Retour au site</a></nav>
         </header>
         {children}
+        <Stats />
       </body>
     </html>
   );
