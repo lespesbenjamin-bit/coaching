@@ -37,7 +37,7 @@ export default function Form({ products, enabled }: { products: Product[]; enabl
       <input name="website" className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" />
       <details style={{ margin: '12px 0' }}><summary style={{ cursor: 'pointer', fontWeight: 700 }}>Conditions du bon cadeau</summary>
         <ul className="muted" style={{ lineHeight: 1.6 }}>
-          <li>Le bon est valable 12 mois à partir de la date d’achat, pour des cours individuels avec Benjamin Lespes à l’Ace Padel Club de Colomiers.</li>
+          <li>Le bon est valable 6 mois à partir de la date d’achat, pour des cours individuels avec Benjamin Lespes à l’Ace Padel Club de Colomiers.</li>
           <li>Les cours se réservent selon les disponibilités, avec le code du bon, depuis l’espace joueur ou directement auprès du coach.</li>
           <li>Le bon n’est ni échangeable contre de l’argent ni prolongeable. Un code ne peut être utilisé qu’une fois.</li>
           <li>Le droit de rétractation s’exerce conformément à la loi ; pour toute demande, écrivez au coach.</li></ul></details>

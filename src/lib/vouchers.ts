@@ -2,7 +2,9 @@ import { ticketsForVoucher } from './contests-server';
 import { contestEmailHtml } from './contests';
 import 'server-only';
 import { randomInt } from 'node:crypto';
-import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
+import { PDFDocument, rgb, type PDFFont } from 'pdf-lib';
+import fontkit from '@pdf-lib/fontkit';
+import { FONT_REG, FONT_BOLD, PHOTO_JPG } from './assets/voucher-assets';
 import { Resend } from 'resend';
 import { serviceClient } from './supabase/admin';
 import { euros } from './dates';
@@ -29,34 +31,42 @@ function wrap(text: string, font: PDFFont, size: number, max: number) {
   if (cur) lines.push(cur); return lines;
 }
 
+/** Bon cadeau : carte paysage 842 × 420 pt (noir, vert citron, photo), polices DejaVu embarquées (accents corrects). */
 export async function buildVoucherPdf(v: Voucher, origin: string): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create(); const page = pdf.addPage([595, 842]);               // A4 portrait
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold); const reg = await pdf.embedFont(StandardFonts.Helvetica);
-  const ink = rgb(0.043, 0.051, 0.047), volt = rgb(0.851, 1, 0.247), grey = rgb(0.43, 0.44, 0.41), W = 595;
-  const center = (t: string, y: number, size: number, f: PDFFont, color = ink) => { const s = safe(t, f); page.drawText(s, { x: (W - f.widthOfTextAtSize(s, size)) / 2, y, size, font: f, color }); };
+  void origin;
+  const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit); const page = pdf.addPage([842, 420]);
+  const reg = await pdf.embedFont(Buffer.from(FONT_REG, 'base64'), { subset: true }); const bold = await pdf.embedFont(Buffer.from(FONT_BOLD, 'base64'), { subset: true });
+  const photo = await pdf.embedJpg(Buffer.from(PHOTO_JPG, 'base64'));
+  const ink = rgb(0.0627, 0.0784, 0.0627), volt = rgb(0.8314, 1, 0.1961), grey = rgb(0.7255, 0.7569, 0.7098), white = rgb(1, 1, 1);
+  const text = (t: string, x: number, y: number, size: number, f: PDFFont, color = white) => page.drawText(safe(t, f), { x, y, size, font: f, color });
+  const fit = (t: string, f: PDFFont, size: number, max: number) => { let sz = size; while (sz > 12 && f.widthOfTextAtSize(safe(t, f), sz) > max) sz -= 1; return sz; };
 
-  page.drawRectangle({ x: 0, y: 612, width: W, height: 230, color: ink });
-  center('COACH PADEL TOULOUSE', 790, 11, bold, volt);
-  center('BON CADEAU', 725, 54, bold, rgb(1, 1, 1));
-  center('Benjamin Lespes - Ace Padel Club, Colomiers', 650, 12, reg, rgb(0.8, 0.8, 0.78));
-  page.drawRectangle({ x: 0, y: 604, width: W, height: 8, color: volt });
+  page.drawRectangle({ x: 0, y: 0, width: 842, height: 420, color: ink });
+  page.drawImage(photo, { x: 542, y: 0, width: 300, height: 420 });
+  page.drawRectangle({ x: 538, y: 0, width: 4, height: 420, color: volt });
 
-  center(v.label, 540, 22, bold);
-  center(`${v.credits} cours individuel${v.credits > 1 ? 's' : ''} de padel`, 512, 13, reg, grey);
-  let y = 460;
-  if (v.recipient_name) { center('Offert à', y, 11, reg, grey); center(v.recipient_name, y - 24, 22, bold); y -= 62; }
-  center(`De la part de ${v.buyer_name}`, y, 13, reg); y -= 30;
-  if (v.message) { for (const l of wrap(safe(v.message, reg), reg, 12, 400).slice(0, 6)) { center(l, y, 12, reg, grey); y -= 18; } y -= 10; }
+  text('BENJAMIN LESPES', 32, 382, 15, bold); text('COACH PADEL TOULOUSE', 32, 365, 10, bold, volt);
+  text('LE PLAISIR DE JOUER. LE PLAISIR DE PROGRESSER.', 32, 321, 9, reg, grey);
+  text('Bon cadeau.', 30, 263, 48, bold);
+  text(v.label, 32, 224, fit(v.label, bold, 26, 474), bold, volt);
 
-  const boxY = Math.min(y - 90, 250);
-  page.drawRectangle({ x: 110, y: boxY, width: 375, height: 80, color: rgb(0.957, 0.957, 0.945), borderColor: ink, borderWidth: 1.5 });
-  center('VOTRE CODE', boxY + 58, 10, bold, grey);
-  center(formatCode(v.code), boxY + 22, 30, bold);
-  center(v.expires_at ? `Valable jusqu'au ${new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(v.expires_at))}` : 'Valable 12 mois', boxY - 28, 12, bold);
-  center('Pour utiliser ce bon : connectez-vous sur', boxY - 60, 11, reg, grey);
-  center(`${origin.replace(/^https?:\/\//, '')}/bon-cadeau/utiliser`, boxY - 76, 12, bold);
-  center('ou donnez simplement ce code a Benjamin avant votre premier cours.', boxY - 94, 11, reg, grey);
-  center(`Valeur : ${euros(v.amount_cents)} - non remboursable, non echangeable contre de l'argent.`, 40, 9, reg, grey);
+  const who = v.recipient_name || v.buyer_name;
+  text(v.recipient_name ? 'OFFERT À' : 'OFFERT PAR', 33, 184, 9, bold, grey);
+  text(who, 32, 155, fit(who, bold, 25, 474), bold);
+  const note = v.message ? `« ${v.message} »` : v.recipient_name ? `De la part de ${v.buyer_name}` : '';
+  if (note) {
+    let size = 13, lines = wrap(safe(note, reg), reg, size, 474);
+    if (lines.length > 2) { size = 10; lines = wrap(safe(note, reg), reg, size, 474); }
+    const all = lines.length; lines = lines.slice(0, 3); if (all > 3) lines[2] = lines[2].replace(/.{0,2}$/, '…');
+    const top = lines.length === 3 ? 134 : 130;
+    lines.forEach((l, i) => text(l, 32, top - i * (size + 3), size, reg));
+  }
+  page.drawRectangle({ x: 32, y: 103, width: 474, height: 1, color: rgb(0.2549, 0.2824, 0.2314) });
+  text('CODE CADEAU', 32, 82, 9, reg, grey); text(formatCode(v.code), 32, 62, 14, bold);
+  text('LIEU', 245, 82, 9, reg, grey); text('Ace Padel Club · Colomiers', 245, 62, 12, reg);
+  text('Réservation : coachpadeltoulouse.fr', 32, 34, 11, reg, volt);
+  const until = v.expires_at ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(v.expires_at)) : null;
+  text(`${until ? `Valable jusqu’au ${until} · ` : ''}Non remboursable, non échangeable contre de l’argent`, 32, 16, 8, reg, grey);
   return pdf.save();
 }
 

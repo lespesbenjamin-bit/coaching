@@ -16,7 +16,7 @@ begin
   perform public.t_assert((r->>'newly_paid')::boolean, 'paiement confirmé');
   r := public.mark_voucher_paid('cs_test_1', 'pi_1', 20000);
   perform public.t_assert(not (r->>'newly_paid')::boolean, 'rejeu du webhook : sans effet');
-  perform public.t_assert((select expires_at > now() + interval '360 days' from public.gift_vouchers where id = v1), 'validité 12 mois');
+  perform public.t_assert((select expires_at between now() + interval '180 days' and now() + interval '186 days' from public.gift_vouchers where id = v1), 'validité 6 mois');
   begin perform public.redeem_voucher('XXXXXXXXXX', c1, null); ok := false; exception when sqlstate 'P0091' then ok := true; end;
   perform public.t_assert(ok, 'code inconnu refusé');
   r := public.redeem_voucher('abcde-23456', c1, null);
