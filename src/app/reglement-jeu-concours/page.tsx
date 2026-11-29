@@ -22,7 +22,7 @@ export default function Page() {
         <p>Le jeu est organisé par Benjamin Lespes, entrepreneur individuel exerçant sous l’enseigne « Coach Padel Toulouse » (SIRET 827 798 794 00018), domicilié 9 rue Léon Jaussely, 31100 Toulouse, ci-après « l’Organisateur ». Il coache à l’Ace Padel Club, à Colomiers.</p>
 
         <h2>Article 2 — Durée</h2>
-        <p>Le jeu se déroule du 30 novembre 2026 à 9 h au 24 décembre 2026 à 23 h 59 (heure de Paris), sur le site coachpadeltoulouse.fr. Le tirage au sort a lieu le 26 décembre 2026.</p>
+        <p>Le jeu se déroule du 29 novembre 2026 à 17 h au 24 décembre 2026 à 23 h 59 (heure de Paris), sur le site coachpadeltoulouse.fr. Le tirage au sort a lieu le 26 décembre 2026.</p>
         <p>L’Organisateur peut prolonger, écourter ou annuler le jeu en cas de force majeure ou de circonstance indépendante de sa volonté. Les participants en sont informés sur le site.</p>
 
         <h2>Article 3 — Conditions de participation</h2>
