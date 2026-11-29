@@ -30,10 +30,10 @@ export async function activeSpotlightHtml(): Promise<string | null> {
 }
 
 /** Photo et étiquette de la campagne active, réutilisées en tête de la page d'achat (aucune campagne : null → page sans photo). */
-export async function pageHeroCampaign(): Promise<{ eyebrow: string | null; media: string | null } | null> {
+export async function pageHeroCampaign(): Promise<{ eyebrow: string | null; media: string | null; contest: string | null } | null> {
   if (!isSupabaseConfigured()) return null;
   const { data, error } = await serviceClient().from('campaigns').select('*').eq('status', 'published');
   if (error || !data?.length) return null;
   const c = pickActive(data as Campaign[]); if (!c) return null;
-  return { eyebrow: c.eyebrow, media: mediaUrl(c.media_path) };
+  return { eyebrow: c.eyebrow, media: mediaUrl(c.media_path), contest: c.contest_text ?? null };
 }

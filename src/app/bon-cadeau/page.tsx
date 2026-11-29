@@ -33,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
   return (
     <div className="bc">
       <link rel="stylesheet" href="/css/evs.css" />
-      {products.length > 0 && <Hero products={products} initial={initial} media={heroCampaign?.media ?? null} eyebrow={heroCampaign?.eyebrow ?? null} months={months} />}
+      {products.length > 0 && <Hero products={products} initial={initial} media={heroCampaign?.media ?? null} eyebrow={heroCampaign?.eyebrow ?? null} contest={heroCampaign?.contest ?? null} months={months} />}
       <section className="bc-sheet" id="configurateur" aria-label="Configurer votre bon cadeau">
         <div className="bc-wrap">
           {sp.annule && <div className="bc-notice" role="status">Paiement annulé : aucun montant n’a été débité. Vos informations sont conservées, vous pouvez reprendre.</div>}
