@@ -163,3 +163,11 @@
 .bc .bc-aside-title{margin:0 0 16px}
 .bc .bc-field label{font-weight:600}
 .bc .bc-form2{align-items:start}.bc .bc-field{align-content:start}
+/* Refonte de l'en-tête : fond clair commun avec le podium, configurateur posé à la suite */
+.bc{background:#f7f6f2}
+.bc .evs{font-family:"Inter Variable",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.bc-sheet{background:transparent;border-radius:0;margin-top:0;padding-top:clamp(8px,2vw,24px);scroll-margin-top:12px}
+@media(prefers-reduced-motion:no-preference){html:has(.bc){scroll-behavior:smooth}}
+/* barre fixe mobile : visible uniquement quand le configurateur est à l'écran */
+.bc-bar{transform:translateY(110%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+.bc-bar.is-on{transform:none;visibility:visible;transition:transform .25s ease}
