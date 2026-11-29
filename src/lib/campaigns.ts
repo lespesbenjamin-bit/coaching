@@ -48,9 +48,10 @@ function titleHtml(title: string, hl: string | null) {
 }
 
 /** Bandeau « Jeu concours » (même rendu sur l'accueil et sur la page d'achat). Texte échappé ; rien si le champ est vide. */
-export function contestHtml(text?: string | null) {
+export const REGLEMENT_URL = '/reglement-jeu-concours';
+export function contestHtml(text?: string | null, preview = false) {
   const t = text?.trim(); if (!t) return '';
-  return `<p class="evs-contest"><span class="evs-cbadge">Jeu concours</span><span class="evs-ctext">${esc(t)}</span></p>`;
+  return `<p class="evs-contest"><span class="evs-cbadge">Jeu concours</span><span class="evs-ctext">${esc(t)} <a class="evs-clink" href="${preview ? '#' : REGLEMENT_URL}">Règlement et participation gratuite</a></span></p>`;
 }
 
 export type Formula = { code: string; credits: number; price_cents: number; promo: string | null };
@@ -73,7 +74,7 @@ export function spotlightHtml({ campaign: c, productPriceCents, mediaUrl, formul
 ${c.eyebrow ? `<p class="evs-edition">${gift}${esc(c.eyebrow)}</p>` : ''}
 <h2 id="evs-title">${titleHtml(c.title, c.highlight)}</h2>
 ${c.description ? `<p class="evs-desc">${esc(c.description)}</p>` : ''}
-${contestHtml(c.contest_text)}
+${contestHtml(c.contest_text, opts.preview)}
 ${price}
 <a class="evs-btn" href="${href}" data-evs-cta>${esc(c.cta_label)}<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
 ${c.reassurance ? `<p class="evs-note"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></svg>${esc(c.reassurance)}</p>` : ''}

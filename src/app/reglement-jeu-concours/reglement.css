@@ -1,0 +1,14 @@
+@import '@fontsource-variable/inter';
+.rg{font-family:"Inter Variable",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f7f6f2;color:#101210;font-size:16px;line-height:1.6;min-height:100vh;padding:clamp(28px,6vw,64px) 20px 80px}
+.rg *{box-sizing:border-box;border-radius:0;font-style:normal}
+.rg-w{max-width:720px;margin:0 auto}
+.rg h1,.rg h2,.rg p,.rg table{margin:0;padding:0}
+.rg h1{font-family:inherit;font-size:clamp(26px,4vw,34px);line-height:1.15;letter-spacing:-.02em;font-weight:800;text-transform:none}
+.rg .rg-v{margin-top:8px;color:#555752;font-size:14px}
+.rg h2{font-family:inherit;margin-top:32px;font-size:18px;line-height:1.3;font-weight:700;text-transform:none;letter-spacing:-.01em}
+.rg p{margin-top:10px;color:#2b2e2b}
+.rg table{margin-top:12px;border-collapse:collapse;width:100%;max-width:420px;font-size:15px}
+.rg th,.rg td{border-bottom:1px solid #d9d8d2;padding:8px 12px 8px 0;text-align:left}
+.rg th{font-weight:700;color:#555752;font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.rg a{color:#101210;text-underline-offset:3px}
+.rg .rg-back{display:inline-block;margin-top:40px;font-size:14px;color:#555752}

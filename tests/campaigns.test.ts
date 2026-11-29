@@ -47,6 +47,7 @@ describe('campagnes', () => {
     expect(spotlightHtml({ campaign: base })).not.toContain('evs-contest');
     const h = spotlightHtml({ campaign: { ...base, contest_text: '10 séances <b>à gagner</b>' } });
     expect(h).toContain('Jeu concours'); expect(h).toContain('10 séances &lt;b&gt;à gagner&lt;/b&gt;'); expect(h).not.toContain('<b>à gagner');
+    expect(h).toContain('href="/reglement-jeu-concours"'); expect(spotlightHtml({ campaign: { ...base, contest_text: 'x' } }, { preview: true })).not.toContain('/reglement-jeu-concours');
     expect(spotlightHtml({ campaign: { ...base, contest_text: '  ' } })).not.toContain('evs-contest');
     const ok = { name: 'N', eyebrow: '', title: 'T', highlight: '', description: '', voucher_product: '', price: '', reference: '', cta_label: 'Go', cta_url: '/bon-cadeau', reassurance: '', bg_color: '', starts_on: '', ends_on: '', priority: '0' };
     expect(campaignInput.safeParse({ ...ok, contest_text: 'x'.repeat(160) }).success).toBe(true);

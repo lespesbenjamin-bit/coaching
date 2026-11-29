@@ -80,3 +80,4 @@
 .evs .evs-cbadge{flex:none;margin-top:1px;padding:5px 10px;background:var(--v);color:var(--k);font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .evs p.evs-contest{border-radius:14px!important}.evs .evs-cbadge{border-radius:999px!important}
 @media(max-width:520px){.evs p.evs-contest{flex-direction:column;gap:8px}}
+.evs a.evs-clink{white-space:nowrap;font-size:13px;font-weight:500;color:var(--k2);text-decoration:underline;text-underline-offset:3px}.evs a.evs-clink:hover{color:var(--k)}
