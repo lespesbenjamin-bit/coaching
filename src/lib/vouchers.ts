@@ -66,7 +66,7 @@ export async function buildVoucherPdf(v: Voucher, origin: string): Promise<Uint8
   text('LIEU', 245, 82, 9, reg, grey); text('Ace Padel Club · Colomiers', 245, 62, 12, reg);
   text('Réservation : coachpadeltoulouse.fr', 32, 34, 11, reg, volt);
   const until = v.expires_at ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(v.expires_at)) : null;
-  text(`${until ? `Valable jusqu’au ${until} · ` : ''}Valeur ${euros(v.amount_cents)} · non remboursable, non échangeable contre de l’argent`, 32, 16, 8, reg, grey);
+  text(`${until ? `Valable jusqu’au ${until} · ` : ''}Non remboursable, non échangeable contre de l’argent`, 32, 16, 8, reg, grey);
   return pdf.save();
 }
 
