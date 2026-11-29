@@ -7,13 +7,13 @@ import Flash from '@/components/Flash';
 import ConfirmButton from '@/components/ConfirmButton';
 import { CONTEST_COLS, aggregate, loadTickets, type TicketFull } from '@/lib/contests-data';
 import { fmtDateTime, paris, type Contest } from '@/lib/contests';
-import { saveContest, closeContest, addFreeTicket, runDraw, validateDraw, voidDraw } from './actions';
+import { saveContest, closeContest, addFreeTicket, runDraw, validateDraw, voidDraw, notifyWinner } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Jeux concours — administration', robots: { index: false, follow: false } };
 const ST: Record<string, string> = { draft: 'Brouillon', scheduled: 'Programmé', active: 'En cours', closed: 'Clos — en attente du tirage', drawn: 'Tiré au sort', archived: 'Archivé' };
 const TABS: [string, string][] = [['apercu', 'Vue d’ensemble'], ['participants', 'Participants'], ['tickets', 'Tickets'], ['tirage', 'Tirage au sort'], ['parametres', 'Paramètres']];
-type DrawRow = { id: string; kind: string; eligible_count: number; eligible_hash: string; created_by: string; created_at: string; validated_at: string | null; voided_at: string | null; void_reason: string | null; contest_winners: { rank: number; role: string; ticket_id: string }[] };
+type DrawRow = { id: string; kind: string; eligible_count: number; eligible_hash: string; created_by: string; created_at: string; validated_at: string | null; voided_at: string | null; void_reason: string | null; contest_winners: { rank: number; role: string; ticket_id: string; notified_at: string | null }[] };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ id?: string; tab?: string; q?: string; ok?: string; err?: string }> }) {
   if (!(await getAdminUser())) redirect('/admin/login');
@@ -28,7 +28,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   const [{ data: rules }, { data: audit }, { data: draws }] = await Promise.all([
     svc.from('contest_rules').select('product_code,tickets').eq('contest_id', c.id),
     svc.from('contest_audit').select('id,at,actor,action,detail').eq('contest_id', c.id).order('at', { ascending: false }).limit(tab === 'apercu' ? 12 : 60),
-    svc.from('contest_draws').select('id,kind,eligible_count,eligible_hash,created_by,created_at,validated_at,voided_at,void_reason,contest_winners(rank,role,ticket_id)').eq('contest_id', c.id).order('created_at', { ascending: false }),
+    svc.from('contest_draws').select('id,kind,eligible_count,eligible_hash,created_by,created_at,validated_at,voided_at,void_reason,contest_winners(rank,role,ticket_id,notified_at)').eq('contest_id', c.id).order('created_at', { ascending: false }),
   ]);
   const ruleOf = (code: string) => (rules ?? []).find(r => r.product_code === code)?.tickets ?? 0; const byId = new Map(tickets.map(t => [t.id, t]));
   const exp = (kind: string) => <>{' '}<a className="btn ghost" href={`/api/admin/contests/${c.id}/export?kind=${kind}&format=csv`}>CSV</a> <a className="btn ghost" href={`/api/admin/contests/${c.id}/export?kind=${kind}&format=xlsx`}>Excel</a></>;
@@ -78,13 +78,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
         <div className="panel"><h3>État</h3><p>{ST[c.status]} · {valid.length} tickets valides · {new Set(valid.map(t => t.buyer_email_norm)).size} personnes</p>
           {open && <form action={closeContest}><input type="hidden" name="id" value={c.id} /><ConfirmButton message="Clôturer les participations ? La liste des tickets sera figée avant le tirage.">Clôturer les participations et figer la liste</ConfirmButton></form>}
           {open && <p className="muted">Le tirage officiel n’est possible qu’après clôture. Vous pouvez simuler à tout moment : une simulation n’a aucune valeur.</p>}</div>
+        <div className="panel"><h3>Mode présentation</h3><p className="muted">Plein écran pour un tirage en direct (numéros seulement, aucune donnée personnelle affichée). Le serveur tire et enregistre ; l’animation ne décide de rien.</p><a className="btn" href={`/admin/jeux-concours/presentation?id=${c.id}`} target="_blank" rel="noopener">Ouvrir le mode présentation</a></div>
         <div className="panel"><h3>Simulation</h3><form action={runDraw}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="kind" value="simulation" /><button className="btn ghost">Lancer une simulation</button></form></div>
         {c.status === 'closed' && !official && <div className="panel"><h3>Tirage officiel</h3><p>Le tirage est effectué par le serveur (générateur aléatoire cryptographique), chaque ticket valide ayant la même probabilité. Il ne peut être effectué qu’une fois ; le résultat est enregistré avant d’être affiché.</p>
           <form action={runDraw} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="kind" value="official" /><input name="confirm" placeholder="Saisir TIRER" autoComplete="off" /><button className="btn">Effectuer le tirage officiel</button></form></div>}
         <div className="panel"><h3>Historique des tirages</h3>{((draws ?? []) as unknown as DrawRow[]).length === 0 ? <p className="muted">Aucun tirage.</p> : ((draws ?? []) as unknown as DrawRow[]).map(d => (
           <div key={d.id} style={{ borderTop: '1px solid #ddd', padding: '10px 0' }}>
             <p><b>{d.kind === 'official' ? 'Tirage officiel' : 'Simulation'}</b> · {fmtDateTime(d.created_at)} · {d.eligible_count} tickets éligibles · empreinte {d.eligible_hash.slice(0, 12)}… {d.voided_at ? <b>· ANNULÉ ({d.void_reason})</b> : d.validated_at ? <b>· VALIDÉ le {fmtDateTime(d.validated_at)}</b> : d.kind === 'official' ? '· à valider' : ''}</p>
-            <ol>{[...d.contest_winners].sort((a, b) => a.rank - b.rank).map(w => <li key={w.rank}>{w.role === 'winner' ? 'Gagnant' : `Suppléant ${w.rank - c.winners_count}`} : {who(w.ticket_id)}</li>)}</ol>
+            <ol>{[...d.contest_winners].sort((a, b) => a.rank - b.rank).map(w => <li key={w.rank}>{w.role === 'winner' ? 'Gagnant' : `Suppléant ${w.rank - c.winners_count}`} : {who(w.ticket_id)}
+              {d.kind === 'official' && d.validated_at && !d.voided_at && <form action={notifyWinner} style={{ display: 'inline', marginLeft: 8 }}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="draw" value={d.id} /><input type="hidden" name="rank" value={w.rank} />{w.notified_at ? <><span className="muted">prévenu le {fmtDateTime(w.notified_at)} </span><input type="hidden" name="again" value="1" /><ConfirmButton className="btn ghost" message="Renvoyer l’e-mail ?">Renvoyer</ConfirmButton></> : <ConfirmButton className="btn" message="Envoyer l’e-mail d’information à cette personne ?">Prévenir par e-mail</ConfirmButton>}</form>}</li>)}</ol>
+            <p><a className="btn ghost" href={`/api/admin/contests/${c.id}/pv?draw=${d.id}`}>Procès-verbal (PDF)</a></p>
             {d.kind === 'official' && !d.voided_at && !d.validated_at && <form action={validateDraw}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="draw" value={d.id} /><ConfirmButton className="btn" message="Valider ce tirage ? Le résultat devient définitif.">Valider le tirage</ConfirmButton></form>}
             {d.kind === 'official' && !d.voided_at && <form action={voidDraw} style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="draw" value={d.id} /><input name="reason" placeholder="Motif détaillé de l’annulation" style={{ minWidth: 260 }} /><ConfirmButton message="Annuler ce tirage ? L’annulation est conservée dans l’historique.">Annuler ce tirage</ConfirmButton></form>}
           </div>))}</div>
