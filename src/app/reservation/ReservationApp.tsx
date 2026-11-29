@@ -1,4 +1,5 @@
 'use client';
+import { track } from '@/lib/track';
 import { useEffect, useMemo, useState } from 'react';
 import WeekGrid from '@/components/WeekGrid';
 import { dayKey, formatDay, formatTime, euros, durationMin } from '@/lib/dates';
@@ -14,6 +15,7 @@ const WD = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 
 export default function ReservationApp() {
   const [step, setStep] = useState(1);
+  useEffect(() => { track('booking_step', { step }); }, [step]);
   const [types, setTypes] = useState<CType[]>([]);
   const [slots, setSlots] = useState<Slot[] | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
@@ -42,12 +44,12 @@ export default function ReservationApp() {
   const byDay = useMemo(() => typeSlots.reduce<Record<string, Slot[]>>((a, s) => { (a[dayKey(s.starts_at)] ??= []).push(s); return a; }, {}), [typeSlots]);
 
   function chooseType(t: CType) {
-    setType(t); setSlot(null); setPickedDay(null); setParticipants(t.code === 'duo' ? 2 : 1); setStep(2);
+    track('booking_type_select', { type: t.code }); setType(t); setSlot(null); setPickedDay(null); setParticipants(t.code === 'duo' ? 2 : 1); setStep(2);
     // le calendrier s'ouvre sur le premier créneau disponible (jamais sur une semaine vide)
     const first = (slots ?? []).filter(s => s.course_code === t.code && s.seats_left > 0).map(s => dayKey(s.starts_at)).sort()[0];
     setAnchor(first ?? dayKey(new Date().toISOString()));
   }
-  function chooseSlot(s: Slot) { setSlot(s); setStep(3); }
+  function chooseSlot(s: Slot) { track('booking_slot_select'); setSlot(s); setStep(3); }
 
   const weekStart = mondayOf(anchor);
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
@@ -67,7 +69,7 @@ export default function ReservationApp() {
         body: JSON.stringify({ sessionId: slot.id, ...form, participants, idempotencyKey: idemKey }) });
       const j = await r.json();
       if (!r.ok) { setError(j.error ?? 'Une erreur est survenue.'); if (r.status === 409) { setStep(2); setSlot(null); } return; }
-      setResult({ status: j.status, emails: j.emails }); setStep(4);
+      setResult({ status: j.status, emails: j.emails }); track('booking_done'); setStep(4);
     } catch { setError('Connexion impossible, réessayez.'); } finally { setBusy(false); }
   }
 
