@@ -90,3 +90,10 @@ export function winnerEmailHtml(o: { name: string; code: string; prize: string; 
 <p>Merci de répondre à cet e-mail <b>sous 15 jours</b> pour que nous convenions ensemble de la remise du lot et du calendrier des séances (réservation du court incluse). Sans réponse dans ce délai, le lot revient au remplaçant suivant, comme le prévoit le <a href="${esc(o.rulesUrl)}">règlement</a>.</p>
 <p>À très vite sur le terrain,<br>Benjamin Lespes — Coach Padel Toulouse</p></div>`;
 }
+
+/** Version texte brut du bloc jeu concours (partie texte de l'e-mail). */
+export function contestEmailText(c: Pick<Contest, 'email_title' | 'email_text' | 'prize_label' | 'draw_at' | 'rules_url'>, codes: string[], origin: string): string {
+  if (!codes.length) return '';
+  const url = c.rules_url.startsWith('/') ? origin + c.rules_url : c.rules_url;
+  return [c.email_title.toUpperCase(), c.email_text, `${chancesLabel(codes.length)} — vos numéros : ${codes.join(', ')}`, `Lot : ${c.prize_label}.${c.draw_at ? ` Tirage au sort le ${fmtDate(c.draw_at)}.` : ''}`, `Règlement : ${url}`, 'Conservez précieusement cet e-mail. Si l’un de vos numéros est tiré au sort, vous serez directement contacté.'].join('\n');
+}
