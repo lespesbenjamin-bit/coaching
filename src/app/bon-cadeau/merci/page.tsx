@@ -1,6 +1,7 @@
 import { serviceClient } from '@/lib/supabase/admin';
 import VoucherCard from '@/components/bc/VoucherCard';
 import Poll from './Poll';
+import TrackOnce from '@/components/TrackOnce';
 import { ticketsForVoucher, activeContest } from '@/lib/contests-server';
 import { chancesLabel, fmtDate } from '@/lib/contests';
 import '../bc.css';
@@ -21,6 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ s
         <h1>Votre cadeau est prêt !</h1>
         <p>Paiement confirmé. {v!.email_sent_at ? <>Le bon cadeau PDF a été envoyé à <b>{v!.buyer_email}</b>.</> : <>Le bon PDF est en cours d’envoi à <b>{v!.buyer_email}</b>.</>}</p>
         <VoucherCard variant="preview" subtitle={v!.label} recipient={v!.recipient_name || undefined} />
+        {paid && <TrackOnce name="voucher_thankyou" />}
         {tk && <section className="bc-tickets" aria-label="Vos numéros du jeu concours"><h2>{tk.contest.email_title}</h2><p>{tk.contest.email_text}</p><p><b>{chancesLabel(tk.codes.length)}</b> — vos numéros :</p><ul>{tk.codes.map(k => <li key={k}>{k}</li>)}</ul><p>Lot : {tk.contest.prize_label}.{tk.contest.draw_at ? <> Tirage le {fmtDate(tk.contest.draw_at)}.</> : null} <a href={tk.contest.rules_url}>Règlement</a></p><p>Ces numéros vous sont aussi envoyés par e-mail : conservez-le précieusement.</p></section>}
         <div className="bc-done-box"><b>Et maintenant ?</b><br />Ouvrez l’e-mail (pensez aux courriers indésirables), puis imprimez le PDF ou transférez-le à la personne que vous gâtez. Sans nouvelle sous quelques minutes, contactez le coach.</div>
       </>

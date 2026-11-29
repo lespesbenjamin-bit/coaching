@@ -1,4 +1,5 @@
 'use client';
+import { track } from '@/lib/track';
 import { useEffect, useRef, useState } from 'react';
 import VoucherCard from '@/components/bc/VoucherCard';
 
@@ -25,6 +26,8 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
   const [accept, setAccept] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false); const [apiError, setApiError] = useState('');
+  useEffect(() => { track('voucher_step', { step }); }, [step]);
+  useEffect(() => { if (cancelled) track('voucher_checkout_cancel'); }, [cancelled]);
   const sending = useRef(false); const heading = useRef<HTMLHeadingElement>(null); const first = useRef(true);
 
   // Les informations saisies survivent à un retour depuis la page de paiement (stockage de session, jamais de données bancaires)
@@ -63,7 +66,7 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
   async function pay() {
     if (sending.current) return;                            // empêche la double soumission
     const e = { ...validate(0), ...validate(1), ...validate(2), ...validate(3) }; if (Object.keys(e).length) { setErrors(e); if (e.name || e.email) setStep(2); return; }
-    sending.current = true; setBusy(true); setApiError('');
+    sending.current = true; setBusy(true); setApiError(''); track('voucher_checkout_click', { product: d.product });
     try {
       const r = await fetch('/api/vouchers/checkout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ product: d.product, buyer_name: d.name.trim(), buyer_email: d.email.trim(), recipient_name: d.recipient.trim(), message: d.message.trim(), accept: true, website: '', ...(campaign ? { campaign } : {}) }) });
       const j = await r.json().catch(() => ({}));
@@ -105,7 +108,7 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
             <div className="bc-offers" role="radiogroup" aria-label="Formule">
               {products.map(x => { const tt = tier(x); const on = x.code === d.product; return (
                 <label key={x.code} className={`bc-offer${on ? ' is-on' : ''}`}>
-                  <input type="radio" name="product" value={x.code} checked={on} onChange={() => set('product', x.code)} />
+                  <input type="radio" name="product" value={x.code} checked={on} onChange={() => { set('product', x.code); track('voucher_select', { product: x.code }); }} />
                   <span className="bc-radio" aria-hidden="true" />
                   {x.promo && <span className="bc-promo">{x.promo}</span>}
                   <svg className="bc-offer-ico" viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[tt.icon]} /></svg>

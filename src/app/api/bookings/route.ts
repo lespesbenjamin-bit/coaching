@@ -3,6 +3,7 @@ import { serviceClient, isSupabaseConfigured } from '@/lib/supabase/admin';
 import { bookingInput } from '@/lib/validation';
 import { tooManyAttempts } from '@/lib/rate-limit';
 import { sendBookingEmail } from '@/lib/email/send';
+import { recordServerEvent } from '@/lib/analytics-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,11 +43,12 @@ export async function POST(req: Request) {
 
   // E-mails (n'empêchent jamais la réservation d'aboutir)
   const { data: full } = await supa.from('bookings')
-    .select('id,participants,price_total_cents,customers(first_name,last_name,email,phone),sessions(starts_at,ends_at,course_types(label))')
+    .select('id,participants,price_total_cents,customers(first_name,last_name,email,phone),sessions(starts_at,ends_at,course_types(code,label))')
     .eq('id', bookingId).single();
   let emails: string = 'not_attempted';
   if (full) {
     const f = full as any;
+    await recordServerEvent('booking_created', `booking:${bookingId}`, { type: String(f.sessions?.course_types?.code ?? 'inconnu') });
     const ctx = {
       booking: { id: f.id, participants: f.participants, price_total_cents: f.price_total_cents },
       session: { starts_at: f.sessions.starts_at, ends_at: f.sessions.ends_at, course_label: f.sessions.course_types.label },
