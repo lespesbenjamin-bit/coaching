@@ -2,7 +2,9 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { guard, go } from '@/lib/backoffice';
-import { drawTickets, parisLocalToIso, type TicketRow } from '@/lib/contests';
+import { parisLocalToIso, winnerEmailHtml, CONTACT_EMAIL } from '@/lib/contests';
+import { performDraw } from '@/lib/contests-draw';
+import { Resend } from 'resend';
 
 const base = '/admin/jeux-concours';
 const uuid = z.string().uuid();
@@ -49,15 +51,9 @@ export async function addFreeTicket(fd: FormData) {
 /** Tirage : le serveur décide (CSPRNG). Aucune valeur n'est fournie par le navigateur. kind = simulation | official */
 export async function runDraw(fd: FormData) {
   const svc = await guard(); const id = uuid.parse(fd.get('id')); const kind = fd.get('kind') === 'official' ? 'official' : 'simulation';
-  const { data: c } = await svc.from('contests').select('winners_count,substitutes_count,status').eq('id', id).single();
-  if (!c) return back(id, 'tirage', undefined, 'Concours introuvable');
   if (kind === 'official' && fd.get('confirm') !== 'TIRER') return back(id, 'tirage', undefined, 'Saisissez TIRER pour confirmer le tirage officiel.');
-  const { data: t } = await svc.from('contest_tickets').select('id,buyer_email_norm').eq('contest_id', id).eq('status', 'valid').order('number');
-  const eligible = (t ?? []) as Pick<TicketRow, 'id' | 'buyer_email_norm'>[];
-  if (!eligible.length) return back(id, 'tirage', undefined, 'Aucun ticket valide.');
-  const picked = drawTickets(eligible, c.winners_count + c.substitutes_count);
-  const { error } = await svc.rpc('contest_record_draw', { p_contest: id, p_kind: kind, p_actor: 'administration', p_ticket_ids: picked.map(x => x.id) });
-  revalidatePath(base); return back(id, 'tirage', error ? undefined : kind === 'official' ? 'Tirage officiel enregistré. Vérifiez puis validez-le.' : 'Simulation effectuée (aucune valeur officielle).', error ? fail(error) : undefined);
+  const r = await performDraw(svc, id, kind, 'administration');
+  revalidatePath(base); return back(id, 'tirage', r.ok ? (kind === 'official' ? 'Tirage officiel enregistré. Vérifiez puis validez-le.' : 'Simulation effectuée (aucune valeur officielle).') : undefined, r.ok ? undefined : r.error);
 }
 export async function validateDraw(fd: FormData) {
   const svc = await guard(); const id = uuid.parse(fd.get('id')); const d = uuid.parse(fd.get('draw'));
@@ -68,4 +64,25 @@ export async function voidDraw(fd: FormData) {
   const svc = await guard(); const id = uuid.parse(fd.get('id')); const d = uuid.parse(fd.get('draw'));
   const { error } = await svc.rpc('contest_void_draw', { p_draw: d, p_reason: String(fd.get('reason') ?? ''), p_actor: 'administration' });
   revalidatePath(base); return back(id, 'tirage', error ? undefined : 'Tirage annulé avec motif (conservé dans l’historique).', error ? fail(error) : undefined);
+}
+
+/** Prévient un gagnant ou un remplaçant par e-mail, uniquement après validation du tirage (règlement, article 7). */
+export async function notifyWinner(fd: FormData) {
+  const svc = await guard(); const id = uuid.parse(fd.get('id')); const draw = uuid.parse(fd.get('draw')); const rank = z.coerce.number().int().min(1).parse(fd.get('rank'));
+  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM) return back(id, 'tirage', undefined, 'E-mail non configuré (RESEND_API_KEY / EMAIL_FROM).');
+  const { data: d } = await svc.from('contest_draws').select('id,contest_id,kind,validated_at,voided_at').eq('id', draw).single();
+  if (!d || d.contest_id !== id || d.kind !== 'official' || d.voided_at || !d.validated_at) return back(id, 'tirage', undefined, 'Validez d’abord le tirage officiel.');
+  const { data: w } = await svc.from('contest_winners').select('id,rank,role,notified_at,contest_tickets(code,buyer_name,buyer_email_norm)').eq('draw_id', draw).eq('rank', rank).single();
+  const t = (w as any)?.contest_tickets; if (!w || !t) return back(id, 'tirage', undefined, 'Gagnant introuvable.');
+  if (w.notified_at && fd.get('again') !== '1') return back(id, 'tirage', undefined, 'Déjà prévenu : utilisez « Renvoyer » pour relancer.');
+  const { data: c } = await svc.from('contests').select('name,prize_label,rules_url').eq('id', id).single();
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.coachpadeltoulouse.fr';
+  const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send({
+    from: process.env.EMAIL_FROM, to: t.buyer_email_norm, replyTo: CONTACT_EMAIL, subject: `Vous avez gagné : ${c?.prize_label ?? 'le jeu concours'} !`,
+    html: winnerEmailHtml({ name: t.buyer_name, code: t.code, prize: c?.prize_label ?? '', contest: c?.name ?? '', rulesUrl: (c?.rules_url ?? '').startsWith('/') ? origin + c?.rules_url : c?.rules_url ?? '', role: w.role as 'winner' | 'substitute' }),
+  });
+  if (error) { await svc.rpc('contest_log', { p_contest: id, p_actor: 'administration', p_action: 'winner_notification_failed', p_detail: { rank, reason: error.message.slice(0, 120) } }); return back(id, 'tirage', undefined, `Envoi impossible : ${error.message.slice(0, 120)}`); }
+  await svc.from('contest_winners').update({ notified_at: new Date().toISOString() }).eq('id', w.id);
+  await svc.rpc('contest_log', { p_contest: id, p_actor: 'administration', p_action: 'winner_notified', p_detail: { rank, role: w.role, code: t.code } });
+  revalidatePath(base); return back(id, 'tirage', `${w.role === 'winner' ? 'Gagnant' : 'Remplaçant'} prévenu : ${t.buyer_email_norm}`);
 }

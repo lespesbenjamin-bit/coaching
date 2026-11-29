@@ -1,0 +1,18 @@
+.pres{position:fixed;inset:0;z-index:9999;overflow:auto;background:#101210;color:#f7f6f2;font-family:Inter,Arial,sans-serif;text-align:center;padding:64px 24px 40px;display:flex;flex-direction:column;align-items:center}
+.pres *{border-radius:0 !important}
+.pres-bar{position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;font-size:13px}
+.pres-bar a{color:#c9c8c2}.pres-bar button,.pres-actions button{font:600 14px Inter,Arial,sans-serif;background:transparent;color:#f7f6f2;border:1px solid #555752;padding:10px 16px;cursor:pointer}
+.pres-actions button.on{background:#f7f6f2;color:#101210}
+.pres-eyebrow{margin:8px 0 0;font:700 13px/1 Inter,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#d9ff3f}
+.pres h1{margin:12px 0 6px;font:800 clamp(28px,5vw,56px)/1.05 Inter,Arial,sans-serif}
+.pres-prize{margin:0;font-size:clamp(16px,2.2vw,24px);color:#d9ff3f}.pres-meta{margin:6px 0 0;color:#c9c8c2}
+.pres-sim{margin-top:10px;padding:8px 16px;background:#d9ff3f;color:#101210;font-weight:800;letter-spacing:.08em}
+.pres-slot{margin:36px 0 22px;min-width:min(90vw,720px);padding:26px 18px;border:2px solid #d9ff3f;font:800 clamp(30px,9.5vw,120px)/1 Inter,Arial,sans-serif;letter-spacing:.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pres-slot.is-rolling{color:#d9ff3f;filter:blur(.4px)}
+.pres-results{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:10px;min-width:min(90vw,520px)}
+.pres-results li{display:flex;gap:14px;align-items:baseline;justify-content:center;padding:10px 16px;background:#1b1e1a}
+.pres-results li.winner{background:#d9ff3f;color:#101210}.pres-results span{font-size:12px;text-transform:uppercase;letter-spacing:.1em}.pres-results b{font-size:clamp(18px,5vw,28px);letter-spacing:.02em;white-space:nowrap}.pres-results em{font-style:normal;opacity:.8}
+.pres-go{background:#d9ff3f !important;color:#101210 !important;border-color:#d9ff3f !important;font-size:18px !important;padding:16px 28px !important}
+.pres-mode{margin-bottom:14px;display:flex;gap:0;justify-content:center}.pres-confirm p{margin:0 0 12px}
+.pres-hint{color:#c9c8c2}.pres-err{color:#ff9b9b;font-weight:600}
+@media (prefers-reduced-motion:reduce){.pres-slot.is-rolling{filter:none}}

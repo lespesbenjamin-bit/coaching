@@ -80,3 +80,13 @@ export function paris(iso: string): string {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
+
+export const CONTACT_EMAIL = 'lespes.benjamin@gmail.com';
+/** E-mail au gagnant (ou à un remplaçant) — règlement, article 7 : réponse sous 15 jours. */
+export function winnerEmailHtml(o: { name: string; code: string; prize: string; contest: string; rulesUrl: string; role: 'winner' | 'substitute' }): string {
+  const first = esc(o.name.trim().split(/\s+/)[0] ?? '');
+  const lead = o.role === 'winner' ? `Félicitations, votre numéro <b>${esc(o.code)}</b> a été tiré au sort : vous gagnez <b>${esc(o.prize)}</b> !` : `Bonne nouvelle : votre numéro <b>${esc(o.code)}</b> a été désigné pour recevoir <b>${esc(o.prize)}</b> dans le cadre du jeu concours.`;
+  return `<div style="font-family:Inter,Arial,sans-serif;color:#101210;line-height:1.55"><p>Bonjour ${first},</p><p>${lead}</p>
+<p>Merci de répondre à cet e-mail <b>sous 15 jours</b> pour que nous convenions ensemble de la remise du lot et du calendrier des séances (réservation du court incluse). Sans réponse dans ce délai, le lot revient au remplaçant suivant, comme le prévoit le <a href="${esc(o.rulesUrl)}">règlement</a>.</p>
+<p>À très vite sur le terrain,<br>Benjamin Lespes — Coach Padel Toulouse</p></div>`;
+}
