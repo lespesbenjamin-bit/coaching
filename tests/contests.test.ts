@@ -43,3 +43,7 @@ describe('période', () => {
   const k = { status: 'active' as const, starts_at: '2026-11-29T16:00:00Z', closes_at: '2026-12-24T22:59:59Z' };
   it('avant / pendant / après', () => { expect(isOpen(k, new Date('2026-11-29T15:59:59Z'))).toBe(false); expect(isOpen(k, new Date('2026-12-01T10:00:00Z'))).toBe(true); expect(isOpen(k, new Date('2026-12-24T23:00:00Z'))).toBe(false); expect(isOpen({ ...k, status: 'closed' }, new Date('2026-12-01T10:00:00Z'))).toBe(false); });
 });
+import { parisLocalToIso, paris } from '../src/lib/contests';
+describe('heure de Paris', () => {
+  it('hiver (UTC+1) et été (UTC+2)', () => { expect(parisLocalToIso('2026-11-29T17:00')).toBe('2026-11-29T16:00:00.000Z'); expect(parisLocalToIso('2026-07-01T12:00')).toBe('2026-07-01T10:00:00.000Z'); expect(paris('2026-12-24T22:59:00Z')).toBe('2026-12-24T23:59'); expect(parisLocalToIso('n’importe quoi')).toBeNull(); });
+});

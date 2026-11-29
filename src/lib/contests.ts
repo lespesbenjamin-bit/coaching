@@ -6,7 +6,7 @@ export type Contest = {
   winners_count: number; substitutes_count: number; status: 'draft' | 'scheduled' | 'active' | 'closed' | 'drawn' | 'archived';
   starts_at: string; closes_at: string; draw_at: string | null; rules_url: string;
   email_title: string; email_text: string; cancel_on_partial_refund: boolean; next_number: number;
-  closed_at: string | null; frozen_count: number | null; frozen_hash: string | null; description: string | null;
+  conditions?: string | null; closed_at: string | null; frozen_count: number | null; frozen_hash: string | null; description: string | null;
 };
 export type TicketRow = { id: string; number: number; code: string; source: 'purchase' | 'free' | 'manual'; voucher_id: string | null; buyer_email_norm: string; buyer_name: string; buyer_phone: string | null; status: 'valid' | 'cancelled'; cancel_reason: string | null; created_at: string };
 
@@ -65,3 +65,18 @@ export function publicName(full: string): string {
 }
 /** Masque une adresse : « m***@gmail.com » */
 export function maskEmail(e: string): string { const [u, d] = e.split('@'); return d ? `${u.slice(0, 1)}***@${d}` : '***'; }
+
+/** « 2026-11-29T17:00 » (heure de Paris, saisie d'un champ datetime-local) → instant ISO. */
+export function parisLocalToIso(local: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  for (const off of ['+01:00', '+02:00']) {
+    const d = new Date(`${local}:00${off}`); if (isNaN(+d)) return null;
+    if (paris(d.toISOString()) === local) return d.toISOString();
+  }
+  return null;
+}
+/** Instant ISO → « 2026-11-29T17:00 » en heure de Paris (valeur d'un champ datetime-local). */
+export function paris(iso: string): string {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
