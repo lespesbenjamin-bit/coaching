@@ -18,7 +18,7 @@ export function voucherEmailHtml(v: V, origin: string, contestBlock = ''): strin
 <tr><td style="background:#101210;border-bottom:5px solid #d9ff3f"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td width="50%" valign="top" style="padding:26px 22px 22px 28px"><div style="font:800 14px Arial,sans-serif;letter-spacing:.04em;color:#ffffff">BENJAMIN LESPES</div><div style="font:700 10px Arial,sans-serif;letter-spacing:.12em;color:#d9ff3f;margin:3px 0 40px">COACH PADEL TOULOUSE</div>
 <div style="font:800 40px/1.02 Arial,sans-serif;color:#ffffff">Bon cadeau.</div><div style="font:800 22px/1.2 Arial,sans-serif;color:#d9ff3f;margin-top:10px">Il est prêt&nbsp;!</div></td>
-<td width="50%" valign="top" style="font-size:0;line-height:0"><img src="${esc(origin)}/img/email-bon-cadeau.jpg" width="300" alt="Benjamin Lespes en Père Noël avec un bon cadeau" style="display:block;width:100%;height:auto;border:0"></td></tr></table></td></tr>
+<td width="50%" valign="top" style="font-size:0;line-height:0"><img src="${esc(origin)}/img/email-bon-cadeau.jpg" width="300" alt="Benjamin Lespes, coach de padel" style="display:block;width:100%;height:auto;border:0"></td></tr></table></td></tr>
 <tr><td style="padding:30px 28px 8px">
 <h1 style="margin:0 0 12px;font:800 24px/1.2 Arial,sans-serif;color:#101210">Bravo, vous allez faire un·e heureux·se&nbsp;!</h1>
 <p style="margin:0 0 14px;font:16px/1.55 Arial,sans-serif;color:#101210">Bonjour ${esc(v.buyer_name)}, merci pour votre confiance&nbsp;! Votre bon cadeau <b>${esc(v.label)}</b>${v.recipient_name ? ` pour <b>${esc(v.recipient_name)}</b>` : ''} est <b>en pièce jointe</b> de cet e-mail, prêt à glisser sous le sapin.</p>
