@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { voucherEmailHtml, voucherEmailText, voucherEmailSubject } from '../src/lib/voucher-email';
 import { contestEmailHtml } from '../src/lib/contests';
 const v = { code: 'ABCDEFGHJK', label: '5 cours individuels', buyer_name: 'Marie <Dupont>', recipient_name: 'Alexandre', expires_at: '2027-05-29T10:00:00Z' };
-describe('e-mail du bon cadeau', () => {
+describe('e-mail de la carte cadeau', () => {
   it('contient code, validité, étapes, bouton, charte ; échappe le HTML ; jamais le montant', () => {
     const h = voucherEmailHtml(v, 'https://x.fr', '');
     for (const t of ['ABCDE-FGHJK', '29 mai 2027', 'Comment ça marche', 'https://x.fr/bon-cadeau/utiliser', 'Alexandre', '#d9ff3f', 'https://x.fr/img/email-bon-cadeau.jpg']) expect(h).toContain(t);

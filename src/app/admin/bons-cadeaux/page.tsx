@@ -10,7 +10,7 @@ import ConfirmButton from '@/components/ConfirmButton';
 import { createManualVoucher, resendVoucher, cancelVoucher, redeemForCustomer } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Bons cadeaux — administration', robots: { index: false, follow: false } };
+export const metadata = { title: 'Cartes cadeaux — administration', robots: { index: false, follow: false } };
 const ST: Record<string, string> = { pending: 'Paiement en attente', paid: 'Payé — à utiliser', redeemed: 'Utilisé', cancelled: 'Annulé', refunded: 'Remboursé' };
 const day = (iso: string | null) => (iso ? new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)) : '—');
 
@@ -27,7 +27,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
   return (
     <main className="main"><div className="wrap">
       <AdminNav current="bons" />
-      <h1 style={{ fontSize: 30, marginBottom: 16 }}>Bons cadeaux</h1>
+      <h1 style={{ fontSize: 30, marginBottom: 16 }}>Cartes cadeaux</h1>
       <Flash ok={sp.ok} err={sp.err} />
       {!stripeConfigured() && <div className="notice">Paiement en ligne non configuré : ajoutez STRIPE_SECRET_KEY et STRIPE_WEBHOOK_SECRET dans Vercel. Vous pouvez déjà créer des bons payés hors ligne.</div>}
       {list.some(v => v.refunded_at && v.status === 'redeemed') && <div className="notice bad">Un bon déjà utilisé a été remboursé dans Stripe : vérifiez les crédits du joueur concerné.</div>}

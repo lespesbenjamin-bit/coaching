@@ -142,7 +142,7 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
                 {errors.name && <p className="bc-err" id="bc-name-e" role="alert">{errors.name}</p>}</div>
               <div className="bc-field"><label htmlFor="bc-mail">Votre adresse e-mail</label>
                 <input id="bc-mail" type="email" inputMode="email" value={d.email} maxLength={120} autoComplete="email" required onChange={e => set('email', e.target.value)} aria-invalid={!!errors.email} aria-describedby="bc-mail-h" />
-                <p className="bc-hint" id="bc-mail-h">C’est à cette adresse que le bon cadeau PDF vous sera envoyé, une fois le paiement confirmé.</p>
+                <p className="bc-hint" id="bc-mail-h">C’est à cette adresse que la carte cadeau PDF vous sera envoyée, une fois le paiement confirmé.</p>
                 {errors.email && <p className="bc-err" role="alert">{errors.email}</p>}</div>
             </div>
           </>}
@@ -154,20 +154,20 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
               <div><dt>Nombre de cours</dt><dd>{p.credits}</dd></div>
               {d.recipient.trim() && <div><dt>Bénéficiaire</dt><dd>{d.recipient.trim()}</dd></div>}
               {d.message.trim() && <div><dt>Message</dt><dd>« {d.message.trim()} »</dd></div>}
-              <div><dt>Bon envoyé à</dt><dd>{d.email.trim()}</dd></div>
+              <div><dt>Carte envoyée à</dt><dd>{d.email.trim()}</dd></div>
               <div className="bc-sum-total"><dt>Total</dt><dd>{eur(p.price_cents)}</dd></div>
             </dl>
             <ul className="bc-info">
-              <li>Bon valable {months} mois à partir de l’achat, pour des cours individuels avec Benjamin Lespes à l’Ace Padel Club de Colomiers.</li>
-              <li>Le bon PDF est envoyé par e-mail une fois le paiement confirmé par notre prestataire.</li>
+              <li>Carte valable {months} mois à partir de l’achat, pour des cours individuels avec Benjamin Lespes à l’Ace Padel Club de Colomiers.</li>
+              <li>La carte PDF est envoyée par e-mail une fois le paiement confirmé par notre prestataire.</li>
               <li>Le paiement est sécurisé : vos coordonnées bancaires ne transitent jamais par ce site.</li>
             </ul>
             {contest && <p className="bc-contest-line">Jeu concours : cet achat vous donne <b>{contest.chances[d.product] ?? 0} chance{(contest.chances[d.product] ?? 0) > 1 ? 's' : ''}</b> de gagner {contest.prize}. <a href={contest.rulesUrl} target="_blank" rel="noopener">Consulter le règlement avant de payer</a></p>}
-            <details className="bc-terms"><summary>Conditions du bon cadeau</summary><ul>
-              <li>Les cours se réservent selon les disponibilités, avec le code du bon, depuis l’espace joueur ou directement auprès du coach.</li>
+            <details className="bc-terms"><summary>Conditions de la carte cadeau</summary><ul>
+              <li>Les cours se réservent selon les disponibilités, avec le code de la carte, depuis l’espace joueur ou directement auprès du coach.</li>
               <li>Le bon n’est ni échangeable contre de l’argent ni prolongeable. Un code ne peut être utilisé qu’une fois.</li>
               <li>Le droit de rétractation s’exerce conformément à la loi ; pour toute demande, écrivez au coach.</li></ul></details>
-            <label className="bc-check"><input type="checkbox" checked={accept} onChange={e => { setAccept(e.target.checked); setErrors(o => ({ ...o, accept: undefined })); }} aria-describedby={errors.accept ? 'bc-acc-e' : undefined} /><span>J’ai lu et j’accepte les conditions du bon cadeau.</span></label>
+            <label className="bc-check"><input type="checkbox" checked={accept} onChange={e => { setAccept(e.target.checked); setErrors(o => ({ ...o, accept: undefined })); }} aria-describedby={errors.accept ? 'bc-acc-e' : undefined} /><span>J’ai lu et j’accepte les conditions de la carte cadeau.</span></label>
             {errors.accept && <p className="bc-err" id="bc-acc-e" role="alert">{errors.accept}</p>}
             {apiError && <div className="bc-notice bc-notice--bad" role="alert">{apiError}</div>}
             {!paymentEnabled && <div className="bc-notice" role="status">Le paiement en ligne n’est pas encore ouvert.</div>}
@@ -176,16 +176,16 @@ export default function Configurator({ products, paymentEnabled, cancelled, init
           <div className="bc-actions">
             {step > 0 ? <button type="button" className="bc-btn bc-btn--ghost" onClick={() => go(step - 1)} disabled={busy}>Retour</button> : <span />}
             <button type="button" className="bc-btn bc-btn--primary bc-btn--lg bc-desktop-only" onClick={next} disabled={busy || (last && !paymentEnabled)}>
-              {last ? (busy ? 'Redirection vers le paiement…' : 'Payer et recevoir mon bon cadeau') : 'Continuer'}
+              {last ? (busy ? 'Redirection vers le paiement…' : 'Payer et recevoir ma carte cadeau') : 'Continuer'}
             </button>
           </div>
         </div>
       </div>
 
-      <aside className="bc-aside" aria-label="Aperçu de votre bon cadeau">
-        <h2 className="bc-aside-title">Aperçu de votre bon cadeau</h2>
+      <aside className="bc-aside" aria-label="Aperçu de votre carte cadeau">
+        <h2 className="bc-aside-title">Aperçu de votre carte cadeau</h2>
         {preview}{summary}
-        <p className="bc-fine">Aperçu indicatif : le code personnel figure uniquement sur le bon PDF reçu après paiement.</p>
+        <p className="bc-fine">Aperçu indicatif : le code personnel figure uniquement sur la carte PDF reçu après paiement.</p>
       </aside>
 
       <div className={`bc-bar${barOn ? ' is-on' : ''}`} role="region" aria-label="Montant et validation">

@@ -22,16 +22,16 @@ function Fields({ c, products }: { c?: Campaign; products: Product[] }) {
     <label>Titre<input name="title" required maxLength={90} defaultValue={c?.title ?? ''} /></label>
     <label>Mot du titre affiché en vert citron (ex. « padel »)<input name="highlight" maxLength={30} defaultValue={c?.highlight ?? ''} /></label>
     <label>Description (240 caractères max)<textarea name="description" rows={3} maxLength={240} defaultValue={c?.description ?? ''} /></label>
-    <label>Formule de bon cadeau présélectionnée (son prix fait foi)
+    <label>Formule de carte cadeau présélectionnée (son prix fait foi)
       <select name="voucher_product" defaultValue={c?.voucher_product ?? ''}><option value="">Aucune (prix saisi ci-dessous)</option>{products.map(p => <option key={p.code} value={p.code}>{p.label} — {eur(p.price_cents)}</option>)}</select></label>
     <label>Prix affiché en € (seulement si aucune formule n’est liée)<input name="price" inputMode="decimal" defaultValue={c?.price_cents ? String(c.price_cents / 100) : ''} /></label>
     <label>Prix de référence en € (ex. 225)<input name="reference" inputMode="decimal" defaultValue={c?.reference_price_cents ? String(c.reference_price_cents / 100) : ''} /></label>
     <label className="row-actions" style={{ alignItems: 'flex-start', gap: 8 }}><input type="checkbox" name="show_reference" defaultChecked={c?.show_reference ?? false} style={{ width: 'auto' }} />
       <span>Afficher le prix de référence barré et l’économie. À n’activer que si ce prix est un vrai prix de référence : il doit avoir été réellement pratiqué avant la promotion.</span></label>
     <label className="row-actions" style={{ alignItems: 'flex-start', gap: 8 }}><input type="checkbox" name="show_formulas" defaultChecked={c?.show_formulas ?? false} style={{ width: 'auto' }} />
-      <span>Afficher toutes les formules de bons cadeaux (1, 3 et 5 cours, avec leurs prix) sous le bouton.</span></label>
+      <span>Afficher toutes les formules de cartes cadeaux (1, 3 et 5 cours, avec leurs prix) sous le bouton.</span></label>
     <label>Jeu concours : texte du bandeau (160 caractères max ; vide = pas de bandeau)<textarea name="contest_text" rows={2} maxLength={160} defaultValue={c?.contest_text ?? ''} /></label>
-    <label>Texte du bouton<input name="cta_label" required maxLength={40} defaultValue={c?.cta_label ?? 'Offrir ce bon cadeau'} /></label>
+    <label>Texte du bouton<input name="cta_label" required maxLength={40} defaultValue={c?.cta_label ?? 'Offrir cette carte cadeau'} /></label>
     <label>Destination du bouton (/bon-cadeau ou https://…)<input name="cta_url" required maxLength={300} defaultValue={c?.cta_url ?? '/bon-cadeau'} /></label>
     <label>Réassurance sous le bouton<input name="reassurance" maxLength={80} defaultValue={c?.reassurance ?? ''} /></label>
     <label>Visuel (JPEG, PNG ou WebP, 2 Mo max, environ 1400×1080, fond clair qui se fond dans le podium). Sans image, le podium s’affiche en pleine largeur, sans visuel.<input type="file" name="image" accept="image/jpeg,image/png,image/webp" /></label>

@@ -10,14 +10,14 @@ import './bc.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
-  title: 'Offrir du padel — bon cadeau cours de padel à Toulouse',
-  description: 'Offrez des cours de padel avec Benjamin Lespes à l’Ace Padel Club de Colomiers : bon cadeau PDF envoyé par e-mail, paiement sécurisé.',
+  title: 'Offrir du padel — carte cadeau cours de padel à Toulouse',
+  description: 'Offrez des cours de padel avec Benjamin Lespes à l’Ace Padel Club de Colomiers : carte cadeau PDF envoyée par e-mail, paiement sécurisé.',
   alternates: { canonical: '/bon-cadeau' },
   openGraph: {
-    title: 'Offrez du padel — bon cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', type: 'website', url: '/bon-cadeau', siteName: 'Coach Padel Toulouse', locale: 'fr_FR',
-    images: [{ url: '/og-bon-cadeau.jpg', width: 1200, height: 630, alt: 'Offre de Noël 2026 : bon cadeau de 5 cours individuels avec Benjamin Lespes, 200 €' }],
+    title: 'Offrez du padel — carte cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', type: 'website', url: '/bon-cadeau', siteName: 'Coach Padel Toulouse', locale: 'fr_FR',
+    images: [{ url: '/og-bon-cadeau.jpg', width: 1200, height: 630, alt: 'Offre de Noël 2026 : carte cadeau de 5 cours individuels avec Benjamin Lespes, 200 €' }],
   },
-  twitter: { card: 'summary_large_image', title: 'Offrez du padel — bon cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', images: ['/og-bon-cadeau.jpg'] },
+  twitter: { card: 'summary_large_image', title: 'Offrez du padel — carte cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', images: ['/og-bon-cadeau.jpg'] },
 };
 
 const parisToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
@@ -38,12 +38,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
     <div className="bc">
       <link rel="stylesheet" href="/css/evs.css" />
       {products.length > 0 && <Hero products={products} initial={initial} media={heroCampaign?.media ?? null} eyebrow={heroCampaign?.eyebrow ?? null} contest={heroCampaign?.contest ?? null} months={months} />}
-      <section className="bc-sheet" id="configurateur" aria-label="Configurer votre bon cadeau">
+      <section className="bc-sheet" id="configurateur" aria-label="Configurer votre carte cadeau">
         <div className="bc-wrap">
           {sp.annule && <div className="bc-notice" role="status">Paiement annulé : aucun montant n’a été débité. Vos informations sont conservées, vous pouvez reprendre.</div>}
           {products.length > 0
             ? <Configurator contest={contest} products={products} paymentEnabled={stripeConfigured()} cancelled={!!sp.annule} initialProduct={products.find(p => p.code === sp.offre)?.code} campaign={/^[0-9a-f-]{36}$/i.test(sp.c ?? '') ? sp.c : undefined} />
-            : <div className="bc-empty">Les bons cadeaux ne sont pas disponibles pour le moment.</div>}
+            : <div className="bc-empty">Les cartes cadeaux ne sont pas disponibles pour le moment.</div>}
         </div>
       </section>
     </div>

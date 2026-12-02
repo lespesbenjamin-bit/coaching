@@ -30,10 +30,10 @@ export default function Page() {
         <p>Une même personne ne peut gagner qu’une seule fois. Toute participation frauduleuse, notamment par création de fausses identités, entraîne son exclusion.</p>
 
         <h2>Article 4 — Modalités de participation</h2>
-        <p><b>4.1 Participation à l’occasion de l’achat d’un bon cadeau.</b> Tout achat d’un bon cadeau sur coachpadeltoulouse.fr pendant la durée du jeu, payé et validé, inscrit automatiquement l’acheteur au tirage au sort, sans autre démarche. L’achat porte uniquement sur le bon cadeau, au prix affiché : participer au jeu n’est pas payant en lui-même et ne coûte rien de plus.</p>
-        <p>Le nombre de chances dépend du bon acheté :</p>
+        <p><b>4.1 Participation à l’occasion de l’achat d’une carte cadeau.</b> Tout achat d’une carte cadeau sur coachpadeltoulouse.fr pendant la durée du jeu, payé et validé, inscrit automatiquement l’acheteur au tirage au sort, sans autre démarche. L’achat porte uniquement sur la carte cadeau, au prix affiché : participer au jeu n’est pas payant en lui-même et ne coûte rien de plus.</p>
+        <p>Le nombre de chances dépend de la carte achetée :</p>
         <table>
-          <thead><tr><th>Bon cadeau</th><th>Chances de gagner</th></tr></thead>
+          <thead><tr><th>Carte cadeau</th><th>Chances de gagner</th></tr></thead>
           <tbody>
             <tr><td>1 séance</td><td>1 chance</td></tr>
             <tr><td>3 séances</td><td>3 chances</td></tr>
@@ -76,7 +76,7 @@ export default function Page() {
         <p>L’Organisateur peut modifier le règlement par avenant publié sur le site ; il ne peut le faire au détriment des participants déjà inscrits. La participation vaut acceptation du règlement.</p>
         <p>Le règlement est soumis au droit français. Toute réclamation doit être adressée à l’Organisateur avant le 25 janvier 2027. À défaut d’accord amiable, les tribunaux compétents sont ceux de Toulouse, sous réserve des règles impératives de compétence.</p>
 
-        <a className="rg-back" href="/bon-cadeau">← Retour aux bons cadeaux</a>
+        <a className="rg-back" href="/bon-cadeau">← Retour aux cartes cadeaux</a>
       </div>
     </main>
   );

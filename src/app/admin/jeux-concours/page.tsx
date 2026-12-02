@@ -50,7 +50,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
             <tr><td>Tickets annulés</td><td>{tickets.length - valid.length}</td></tr>
             <tr><td>Achats participants</td><td>{new Set(valid.filter(t => t.voucher_id).map(t => t.voucher_id)).size}</td></tr>
             <tr><td>Participations gratuites</td><td>{valid.filter(t => t.source !== 'purchase').length}</td></tr>
-            <tr><td>Chiffre d’affaires des bons participants</td><td>{euros([...new Map(valid.filter(t => t.voucher_id && t.gift_vouchers).map(t => [t.voucher_id, t.gift_vouchers!.amount_cents])).values()].reduce((a, b) => a + b, 0))}</td></tr>
+            <tr><td>Chiffre d’affaires des cartes participantes</td><td>{euros([...new Map(valid.filter(t => t.voucher_id && t.gift_vouchers).map(t => [t.voucher_id, t.gift_vouchers!.amount_cents])).values()].reduce((a, b) => a + b, 0))}</td></tr>
             <tr><td>Prochain numéro</td><td>{c.code_prefix}-{String(c.next_number).padStart(4, '0')}</td></tr>
           </tbody></table></div>
           <div className="panel"><h3>Règle d’attribution</h3><p>1 cours = {ruleOf('single')} ticket · 3 cours = {ruleOf('technique')} tickets · 5 cours = {ruleOf('pack5')} tickets</p><p>Lot : <b>{c.prize_label}</b> · {c.winners_count} gagnant · {c.substitutes_count} suppléants</p>
@@ -108,7 +108,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
           <label>1 cours<input name="r_single" type="number" min="0" max="100" defaultValue={ruleOf('single')} /></label>
           <label>3 cours<input name="r_technique" type="number" min="0" max="100" defaultValue={ruleOf('technique')} /></label>
           <label>5 cours<input name="r_pack5" type="number" min="0" max="100" defaultValue={ruleOf('pack5')} /></label></fieldset>
-        <label><input type="checkbox" name="cancel_partial" defaultChecked={c.cancel_on_partial_refund} /> Un remboursement partiel annule les tickets du bon (règlement : « remboursée »)</label>
+        <label><input type="checkbox" name="cancel_partial" defaultChecked={c.cancel_on_partial_refund} /> Un remboursement partiel annule les tickets de la carte (règlement : « remboursée »)</label>
         <label>Titre de l’e-mail<input name="email_title" defaultValue={c.email_title} maxLength={120} /></label>
         <label>Texte de l’e-mail<textarea name="email_text" defaultValue={c.email_text} maxLength={400} rows={3} /></label>
         <label>Description interne<textarea name="description" defaultValue={c.description ?? ''} maxLength={600} rows={2} /></label>

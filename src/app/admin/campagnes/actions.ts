@@ -25,7 +25,7 @@ export async function saveCampaign(fd: FormData) {
   const row: Record<string, unknown> = { ...rest, price_cents: price, reference_price_cents: reference, updated_at: new Date().toISOString() };
   if (row.voucher_product) {
     const { data } = await svc.from('voucher_products').select('code').eq('code', row.voucher_product as string).maybeSingle();
-    if (!data) return go(to, undefined, 'Formule de bon cadeau inconnue');
+    if (!data) return go(to, undefined, 'Formule de carte cadeau inconnue');
   }
   const file = fd.get('image');
   if (file instanceof File && file.size > 0) {                       // image : type vérifié sur les octets, 2 Mo max

@@ -62,7 +62,7 @@ export function spotlightHtml({ campaign: c, productPriceCents, mediaUrl, formul
   const href = opts.preview ? '#' : esc(ctaHref(c));
   const bg = c.bg_color && /^#[0-9a-fA-F]{6}$/.test(c.bg_color) ? ` style="--evs-pod:${c.bg_color}"` : '';
   const price = p.price ? `<div class="evs-price"><span class="evs-now">${esc(eur(p.price))}</span>${p.reference ? `<span class="evs-was"><span class="evs-sr">Prix habituel : </span><s>${esc(eur(p.reference))}</s></span><span class="evs-save">Vous économisez ${esc(eur(p.saving!))}</span>` : ''}</div>` : '';
-  const alt = mediaUrl && mediaUrl.startsWith('/img/podium-noel') ? 'Benjamin Lespes et le Père Noël tenant le bon cadeau Coach Padel Toulouse, 5 cours individuels' : '';
+  const alt = mediaUrl && mediaUrl.startsWith('/img/podium-noel') ? 'Benjamin Lespes et le Père Noël tenant la carte cadeau Coach Padel Toulouse, 5 cours individuels' : '';
   const visual = mediaUrl ? `<div class="evs-visual"><img class="evs-img" src="${esc(mediaUrl)}" alt="${esc(alt)}" width="936" height="910" loading="lazy" decoding="async"></div>` : '';
   const fHref = (code: string) => (opts.preview ? '#' : esc(`/bon-cadeau?offre=${encodeURIComponent(code)}&c=${c.id}`));
   const formulasHtml = c.show_formulas && formulas?.length ? `<div class="evs-formulas"><p class="evs-flabel">Toutes les formules</p><ul class="evs-flist">${formulas.map(f => `<li><a class="evs-f${f.code === c.voucher_product ? ' is-on' : ''}" href="${fHref(f.code)}" data-evs-f><span class="evs-fn">${f.credits} cours</span><b class="evs-fp">${esc(eur(f.price_cents))}</b>${f.promo ? `<span class="evs-ft">${esc(f.promo)}</span>` : ''}</a></li>`).join('')}</ul></div>` : '';
