@@ -7,7 +7,7 @@ import {z} from 'zod';
 import {validDate} from '@/lib/finance';
 const money=z.string().regex(/^\d{1,5}(?:[.,]\d{1,2})?$/).transform(v=>Math.round(Number(v.replace(',','.'))*100));
 const form=z.object({id:z.string().uuid().or(z.literal('')),activity_date:z.string().refine(validDate),label:z.string().trim().min(1).max(200),category:z.enum(['coaching','tournoi']),status:z.enum(['acquis','potentiel','annule']),source:z.enum(['manual','internal','bookmycoach']),source_ref:z.string().max(100),minutes:z.coerce.number().int().min(0).max(1440),revenue:money,fee:money,note:z.string().max(1000),fee_paid:z.boolean().nullable()});
-const go=(date:string,err?:string)=>{revalidatePath('/admin/finances');redirect('/admin/finances?date='+encodeURIComponent(date)+(err?'&error='+encodeURIComponent(err):''));};
+const go=(date:string,err?:string,tab?:string)=>{revalidatePath('/admin/finances');redirect('/admin/finances?date='+encodeURIComponent(date)+(tab==='tournois'?'&tab=tournois':'')+(err?'&error='+encodeURIComponent(err):''));};
 export async function saveEntry(fd:FormData){
  if(!await getAdminUser())redirect('/admin/login');
  const p=form.safeParse({...Object.fromEntries(fd),id:fd.get('id')??'',source_ref:fd.get('source_ref')??'',note:fd.get('note')??'',fee_paid:fd.get('fee_paid')==='unknown'?null:fd.get('fee_paid')==='yes'});
@@ -18,7 +18,7 @@ export async function saveEntry(fd:FormData){
  if((rest.source==='manual'&&source_ref)||(rest.source!=='manual'&&!source_ref))go(date,'Source invalide.');
  const record={...rest,revenue_cents:revenue,fee_cents:fee,source_ref:source_ref||null,updated_at:new Date().toISOString()};
  const svc=serviceClient();const r=id?await svc.from('finance_entries').update(record).eq('id',id):await svc.from('finance_entries').insert(record);
- go(date,r.error?(r.error.code==='23505'?'Cette séance est déjà renseignée.':'Enregistrement impossible.') : undefined);
+ go(date,r.error?(r.error.code==='23505'?'Cette séance est déjà renseignée.':'Enregistrement impossible.') : undefined,p.data.category==='tournoi'?'tournois':undefined);
 }
 export async function saveSettings(fd:FormData){
  if(!await getAdminUser())redirect('/admin/login');

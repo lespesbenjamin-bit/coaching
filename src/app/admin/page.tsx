@@ -30,6 +30,9 @@ export default async function Page() {
   const schedulePartial=!!week.error||(week.count??0)>1000||external.status!=='ok';
   const actual=summarize(finance.rows.filter(r=>r.status==='acquis'&&r.activity_date<=dayKey(iso)),finance.bps);
   const reserved=summarize(finance.rows.filter(r=>r.status==='potentiel'),finance.bps);
+  const coaching=summarize(finance.rows.filter(r=>r.category==='coaching'&&r.status==='acquis'&&r.activity_date<=dayKey(iso)),finance.bps);
+  const tournaments=summarize(finance.rows.filter(r=>r.category==='tournoi'&&r.status==='acquis'&&r.activity_date<=dayKey(iso)),finance.bps);
+  const upcomingTournaments=await svc.from('finance_entries').select('id,activity_date,label,revenue_cents,status').eq('category','tournoi').eq('status','potentiel').gte('activity_date',dayKey(iso)).lte('activity_date',dayKey(in7)).order('activity_date').limit(100);
   const monthLabel=new Intl.DateTimeFormat('fr-FR',{month:'long',year:'numeric',timeZone:'Europe/Paris'}).format(now);
   // séances passées dont des réservations confirmées n'ont aucune présence saisie
   const pastIds = (noAtt.data ?? []).map((s: any) => s.id);
@@ -48,7 +51,7 @@ export default async function Page() {
         <div className="bar"><div><h2 style={{margin:0}}>Pilotage financier · {monthLabel}</h2><p className="muted">Prestations réalisées estimées · provision URSSAF {finance.bps/100} %</p></div><a className="btn ghost" href="/admin/finances">Voir les finances →</a></div>
         {finance.unavailable?<p className="notice warn">Rapport financier indisponible.</p>:<><div className="coach-kpis" style={{gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',marginBottom:0}}>
           {[['CA réalisé',euros(actual.revenue),'#d4f765','#172317'],['Net estimé',euros(actual.net),'#182620','#e0fa83'],['Redevances & frais',euros(actual.fee),'#f5f7f8','#172033'],['Réservations / potentiel',euros(reserved.revenue),'#f5f7f8','#172033']].map(([label,value,bg,color])=><div key={label} className="panel coach-kpi" style={{background:bg,color}}><small style={{color:'inherit'}}>{label}</small><strong>{value}</strong></div>)}
-        </div>{(finance.partial||finance.unknown.length>0||finance.conflicts.length>0)&&<p className="notice warn">Données partielles : certaines séances ne sont pas chiffrées ou synchronisées.</p>}<p className="muted" style={{marginBottom:0}}>Montants estimés, non rapprochés des encaissements. Les réservations futures ne sont pas comprises dans le réalisé.</p></>}
+        </div><div style={{display:'flex',gap:20,flexWrap:'wrap',marginTop:12}}><span>Coaching : <b>{euros(coaching.revenue)}</b> CA · {euros(coaching.net)} net</span><span>Tournois : <b>{euros(tournaments.revenue)}</b> CA · {euros(tournaments.net)} net</span></div>{(finance.partial||finance.unknown.length>0||finance.conflicts.length>0)&&<p className="notice warn">Données partielles : certaines séances ne sont pas chiffrées ou synchronisées.</p>}<p className="muted" style={{marginBottom:0}}>Montants estimés, non rapprochés des encaissements. Les réservations futures ne sont pas comprises dans le réalisé.</p></>}
       </section>
       <div className="coach-kpis">
         <Card n={pend.count ?? 0} label="Demandes en attente" href="/admin/agenda" />
@@ -61,6 +64,8 @@ export default async function Page() {
         <section><div className="bar"><h2 style={{ marginBottom: 10 }}>Prochains cours · 7 jours</h2><a href="/admin/agenda">Planning →</a></div>
           {schedulePartial&&<p className="notice warn">Planning partiellement synchronisé.</p>}
           {upcoming.length===0?<div className="panel empty">Aucun cours confirmé dans les 7 jours.</div>:<div className="panel" style={{padding:12}}>{upcoming.map(s=><a key={s.source+':'+s.id} href={s.href} style={{display:'flex',gap:12,alignItems:'center',padding:'12px 8px',borderBottom:'1px solid #e8edf0',textDecoration:'none',color:'inherit'}}><div style={{background:'#edf5d4',borderRadius:10,padding:10,minWidth:90,textAlign:'center'}}><small>{formatDay(s.startsAt)}</small><br/><b>{formatTime(s.startsAt)}</b></div><div style={{flex:1,minWidth:0}}><strong>{s.title}</strong><div className="muted">{s.kind==='individuel'?'Individuel':s.kind==='collectif'?'Collectif':s.kind==='duo'?'Duo':'Cours'} · {s.source} · {formatTime(s.startsAt)}–{formatTime(s.endsAt)}</div></div><span aria-hidden="true">→</span></a>)}</div>}
+          <div className="bar" style={{marginTop:20}}><h2>Prochains tournois · 7 jours</h2><a href="/admin/finances?tab=tournois">Gérer →</a></div>
+          {upcomingTournaments.error?<p className="notice warn">Tournois indisponibles.</p>:!(upcomingTournaments.data?.length)?<div className="panel empty">Aucun tournoi planifié.</div>:<div className="panel">{upcomingTournaments.data.map(t=><div key={t.id} style={{padding:12,borderBottom:'1px solid #e8edf0'}}><strong>{formatDay(t.activity_date+'T12:00:00Z')} · {t.label}</strong><p className="muted">Commission réservée : {euros(t.revenue_cents)}</p></div>)}</div>}
           <h2 style={{ margin: '22px 0 10px' }}>Présences à saisir</h2>
           {toMarkList.length === 0 ? <div className="panel empty">Tout est à jour.</div> : <div className="panel scroll"><table><tbody>
             {toMarkList.slice(0, 10).map((s: any) => <tr key={s.id}><td><span className="cap">{formatDay(s.starts_at)}</span> · {formatTime(s.starts_at)}</td><td>{s.title ?? s.course_types?.label}</td><td><a href={`/admin/seances/${s.id}`}>Saisir</a></td></tr>)}</tbody></table></div>}

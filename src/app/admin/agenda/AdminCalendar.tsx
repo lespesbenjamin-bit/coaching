@@ -70,7 +70,7 @@ export default function AdminCalendar() {
     return out;
   });
   const externalEvents: CoachEvent[] = external.events.map(e=>({...e,tone:'full',source:'bookmycoach',sub:'BookMyCoach · confirmé'}));
-  const events: CoachEvent[] = [...uEvents,...externalEvents,...historical.map(h=>({...h,tone:'full' as const,source:'history' as const,sub:'Historique · réalisé'})), ...sessions.map(s => ({ id: s.id, startsAt: s.startsAt, endsAt: s.endsAt, title: s.title, sub: `${s.taken}/${s.capacity}${s.pending ? ` · ${s.pending} à valider` : ''}`, tone: tone(s), kind:s.course, taken:s.taken, capacity:s.capacity, pending:s.pending }))];
+  const events: CoachEvent[] = [...uEvents,...externalEvents,...historical.map(h=>({...h,tone:'full' as const,source:'history' as const,sub:h.category==='tournoi'?'Tournoi · '+(h.status==='acquis'?'réalisé':'planifié'):'Historique · réalisé'})), ...sessions.map(s => ({ id: s.id, startsAt: s.startsAt, endsAt: s.endsAt, title: s.title, sub: `${s.taken}/${s.capacity}${s.pending ? ` · ${s.pending} à valider` : ''}`, tone: tone(s), kind:s.course, taken:s.taken, capacity:s.capacity, pending:s.pending }))];
   const byDay = sessions.reduce<Record<string, S[]>>((a, s) => { (a[dayKey(s.startsAt)] ??= []).push(s); return a; }, {});
   const cells = Array.from({ length: 42 }, (_, i) => addDays(mondayOf(monthFirst), i));
 
@@ -136,7 +136,7 @@ export default function AdminCalendar() {
             </button>); })}
         </div>))}
 
-      {selectedHistory&&<div className="modal-bg" onClick={()=>setSelectedHistory(null)}><div className="modal" onClick={e=>e.stopPropagation()}><h2>{selectedHistory.title}</h2><p>{formatDay(selectedHistory.startsAt)} · {formatTime(selectedHistory.startsAt)}–{formatTime(selectedHistory.endsAt)}</p><p>CA : {euros(selectedHistory.revenue)} · Redevance : {euros(selectedHistory.fee)}</p><p className="muted">Historique financier en lecture seule. Modification dans le journal financier.</p><button className="btn ghost" onClick={()=>setSelectedHistory(null)}>Fermer</button></div></div>}
+      {selectedHistory&&<div className="modal-bg" onClick={()=>setSelectedHistory(null)}><div className="modal" onClick={e=>e.stopPropagation()}><h2>{selectedHistory.title}</h2><p>{formatDay(selectedHistory.startsAt)} · {formatTime(selectedHistory.startsAt)}–{formatTime(selectedHistory.endsAt)}</p><p>CA : {euros(selectedHistory.revenue)} · Redevance : {euros(selectedHistory.fee)}</p><p className="muted">{selectedHistory.category==='tournoi'?'Tournoi : modification dans Finances → Tournois.':'Historique financier en lecture seule. Modification dans le journal financier.'}</p><button className="btn ghost" onClick={()=>setSelectedHistory(null)}>Fermer</button></div></div>}
       {selectedExternal&&<div className="modal-bg" onClick={()=>setSelectedExternal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><h2>{selectedExternal.title}</h2><p>{formatDay(selectedExternal.startsAt)} · {formatTime(selectedExternal.startsAt)}–{formatTime(selectedExternal.endsAt)}</p><p className="muted">Cours confirmé importé de BookMyCoach. Modification et annulation dans BookMyCoach uniquement. Aucun crédit de pack décompté.</p><button className="btn ghost" onClick={()=>setSelectedExternal(null)}>Fermer</button></div></div>}
       {sel && (
         <div className="modal-bg" onClick={() => setSel(null)}><div className="modal" onClick={e => e.stopPropagation()}>
