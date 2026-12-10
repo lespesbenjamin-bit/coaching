@@ -4,6 +4,7 @@ const SECTIONS = [
   { label: 'Vue d’ensemble', items: [['dashboard', '/admin', 'Tableau de bord', 'dashboard'], ['agenda', '/admin/agenda', 'Planning', 'calendar']] },
   { label: 'Coaching', items: [['groupes', '/admin/groupes', 'Mes groupes', 'users'], ['joueurs', '/admin/joueurs', 'Joueurs', 'user'], ['packs', '/admin/packs', 'Packs et crédits', 'pack']] },
   { label: 'Marketing', items: [['marketing', '/admin/marketing', 'Marketing & CRM', 'megaphone'], ['campagnes', '/admin/campagnes', 'Campagnes', 'calendar'], ['bons', '/admin/bons-cadeaux', 'Cartes cadeaux', 'gift'], ['jeux', '/admin/jeux-concours', 'Jeux concours', 'trophy'], ['stats', '/admin/statistiques', 'Statistiques', 'chart']] },
+  { label: 'Pilotage', items: [['finances', '/admin/finances', 'Finances & redevances', 'chart']] },
   { label: 'Administration', items: [['parametres', '/admin/parametres', 'Paramètres', 'settings']] },
 ];
 const paths: Record<string, string> = {
