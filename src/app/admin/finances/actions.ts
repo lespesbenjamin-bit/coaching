@@ -6,11 +6,11 @@ import {revalidatePath} from 'next/cache';
 import {z} from 'zod';
 import {validDate} from '@/lib/finance';
 const money=z.string().regex(/^\d{1,5}(?:[.,]\d{1,2})?$/).transform(v=>Math.round(Number(v.replace(',','.'))*100));
-const form=z.object({id:z.string().uuid().or(z.literal('')),activity_date:z.string().refine(validDate),label:z.string().trim().min(1).max(200),category:z.enum(['coaching','tournoi']),status:z.enum(['acquis','potentiel','annule']),source:z.enum(['manual','internal','bookmycoach']),source_ref:z.string().max(100),minutes:z.coerce.number().int().min(0).max(1440),revenue:money,fee:money,note:z.string().max(1000),fee_paid:z.boolean()});
+const form=z.object({id:z.string().uuid().or(z.literal('')),activity_date:z.string().refine(validDate),label:z.string().trim().min(1).max(200),category:z.enum(['coaching','tournoi']),status:z.enum(['acquis','potentiel','annule']),source:z.enum(['manual','internal','bookmycoach']),source_ref:z.string().max(100),minutes:z.coerce.number().int().min(0).max(1440),revenue:money,fee:money,note:z.string().max(1000),fee_paid:z.boolean().nullable()});
 const go=(date:string,err?:string)=>{revalidatePath('/admin/finances');redirect('/admin/finances?date='+encodeURIComponent(date)+(err?'&error='+encodeURIComponent(err):''));};
 export async function saveEntry(fd:FormData){
  if(!await getAdminUser())redirect('/admin/login');
- const p=form.safeParse({...Object.fromEntries(fd),id:fd.get('id')??'',source_ref:fd.get('source_ref')??'',note:fd.get('note')??'',fee_paid:fd.get('fee_paid')==='on'});
+ const p=form.safeParse({...Object.fromEntries(fd),id:fd.get('id')??'',source_ref:fd.get('source_ref')??'',note:fd.get('note')??'',fee_paid:fd.get('fee_paid')==='unknown'?null:fd.get('fee_paid')==='yes'});
  const anchor=String(fd.get('anchor')??'');const date=validDate(anchor)?anchor:new Date().toISOString().slice(0,10);
  if(!p.success)go(date,'Vérifiez les champs.');
  if(!p.success)return;
