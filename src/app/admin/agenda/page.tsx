@@ -34,12 +34,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const days = ((sessions ?? []) as any[]).reduce<Record<string, any[]>>((a, s) => { (a[dayKey(s.starts_at)] ??= []).push(s); return a; }, {});
 
   return (
-    <main className="main coach-agenda"><div className="wrap">
+    <main className={listMode?"main coach-agenda agenda-list-mode":"main coach-agenda agenda-calendar-mode"}><div className="wrap">
       <AdminNav current="agenda" />
-      <div className="bar"><div className="coach-heading"><h1>Agenda</h1><p>Votre planning, vos réservations et vos disponibilités.</p></div>
+      <div className="agenda-page-header bar"><div className="coach-heading"><h1>Agenda</h1><p>Votre planning, vos réservations et vos disponibilités.</p></div>
         <form action={logout}><button className="btn ghost" style={{ padding: '8px 14px' }}>Déconnexion</button></form></div>
 
-      <section className="agenda-requests">
+      <section className={pending.length?"agenda-requests has-pending":"agenda-requests no-pending"}>
         <h2 style={{ marginBottom: 10 }}>Demandes en attente ({pending.length})</h2>
         {pending.length === 0 ? <div className="agenda-clear"><span aria-hidden="true">✓</span> Vous êtes à jour · Aucune demande en attente.</div> : (
           <div className="panel scroll"><table><thead><tr><th>Cours</th><th>Client</th><th>Note</th><th>Actions</th></tr></thead><tbody>
@@ -53,8 +53,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           </tbody></table></div>)}
       </section>
 
-      <div className="seg" style={{ marginBottom: 16 }}><a href="/admin/agenda" className={!listMode ? 'on' : ''}>Calendrier</a><a href="?vue=liste" className={listMode ? 'on' : ''}>Liste</a></div>
-      {!listMode && <AdminCalendar />}
+      <div className="seg agenda-mode-switch" style={{ marginBottom: 16 }}><a href="/admin/agenda" className={!listMode ? 'on' : ''}>Calendrier</a><a href="?vue=liste" className={listMode ? 'on' : ''}>Liste</a></div>
+      {!listMode && <div className="agenda-calendar-main"><AdminCalendar /></div>}
 
       {listMode && <div className="grid2">
         <section>

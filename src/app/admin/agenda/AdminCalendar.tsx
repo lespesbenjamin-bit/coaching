@@ -3,10 +3,12 @@ import { useCallback, useEffect, useState } from 'react';
 import type { CalendarSync, ExternalCourse } from '@/lib/bookmycoach';
 import type { HistoricalCourse } from '@/lib/finance-history-calendar';
 import type { CalEvent } from '@/components/WeekGrid';
+import MobilePlanning, { type MobileEvent } from './MobilePlanning';
+import { calendarEntry } from '@/lib/finance-agenda';
 import CoachWeekGrid, { type CoachEvent } from './CoachWeekGrid';
 import { dayKey, formatDay, formatTime, euros, parisToUtcIso } from '@/lib/dates';
 
-type S = { id: string; startsAt: string; endsAt: string; status: string; capacity: number; mode: string; secured: boolean; visibility: string; title: string; course: string; price: number; groupId: string | null; taken: number; pending: number };
+type S = { id: string; startsAt: string; endsAt: string; status: string; capacity: number; mode: string; secured: boolean; visibility: string; title: string; course: string; price: number; groupId: string | null; taken: number; booked?: number; pending: number };
 const addDays = (key: string, n: number) => { const d = new Date(`${key}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const mondayOf = (key: string) => addDays(key, -((new Date(`${key}T12:00:00Z`).getUTCDay() + 6) % 7));
 const DEFAULT_CAP: Record<string, number> = { individuel: 1, duo: 2, collectif: 4 };
@@ -105,8 +107,20 @@ export default function AdminCalendar() {
   const externalCount = external.events.filter(e=>dayKey(e.startsAt)>=range[0]&&dayKey(e.startsAt)<=range[1]).length;
   const conflicts = external.events.filter(e=>shown.some(s=>s.startsAt<e.endsAt&&s.endsAt>e.startsAt&&s.status!=='blocked'&&s.status!=='suspended'));
   const openCreate = () => { setCourse('individuel'); setKind('slot'); setAllDay(false); setWarn(null); setFormErr(''); setCreate({date:anchor,time:'09:00'}); };
+  const onEvent = (e: CoachEvent) => { if(e.source==='history')setSelectedHistory(historical.find(x=>x.id===e.id)??null); else if(e.source==='bookmycoach')setSelectedExternal(external.events.find(x=>x.id===e.id)??null); else if (e.id.startsWith('u:')) setSelU(unavs.find(u => u.id === e.id.split(':')[1]) ?? null); else setSel(sessions.find(s => s.id === e.id) ?? null); };
+  const onEmpty = (date:string,time:string) => { setCourse('individuel'); setKind('slot'); setAllDay(false); setWarn(null); setFormErr(''); setCreate({ date, time }); };
+  const now=new Date().toISOString();
+  const mobileEvents:MobileEvent[]=events.map(e=>{
+    const past=e.endsAt<=now;
+    if(e.source==='history'){const h=historical.find(x=>x.id===e.id);return {...e,past,booked:true,category:h?.category,revenue:h?.revenue};}
+    if(e.source==='bookmycoach'){const course=external.events.find(x=>x.id===e.id);const overlap=sessions.some(s=>(s.booked??0)>0&&s.startsAt<e.endsAt&&s.endsAt>e.startsAt);return {...e,past,booked:!overlap,revenue:overlap||!course?undefined:calendarEntry({...course,source:'bookmycoach'},now)?.revenue_cents};}
+    const s=sessions.find(x=>x.id===e.id);const n=s?.booked??0;
+    return {...e,past,booked:n>0&&e.tone!=='muted',sub:s?(Math.max(s.taken,n)+'/'+s.capacity+' inscrits'+(s.pending?' · '+s.pending+' à valider':'')):e.sub,revenue:s&&n>0&&e.tone!=='muted'?s.price*n:undefined};
+  });
   return (
     <div className="coach-calendar">
+      <MobilePlanning anchor={anchor} weekStart={weekStart} view={view} setView={setView} setAnchor={setAnchor} events={mobileEvents} ready={ready} err={err} sync={external.status} syncCount={externalCount} refresh={()=>load()} onEvent={onEvent} onEmpty={onEmpty}/>
+      <div className="agenda-desktop">
       <div className="panel" style={{marginBottom:14,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
         <strong>BookMyCoach</strong><span className="muted">{!ready?'Synchronisation…':external.status==='ok'?externalCount+' cours confirmés · synchronisé':external.status==='partial'?'Synchronisation partielle : certains événements ne sont pas pris en charge':external.status==='error'?'Synchronisation indisponible : ne pas considérer ces horaires comme libres':'Connexion à configurer dans Vercel'}</span><button className="btn ghost" onClick={()=>load()}>Actualiser</button>
       </div>
@@ -136,6 +150,9 @@ export default function AdminCalendar() {
             </button>); })}
         </div>))}
 
+      </div>
+      {ready&&historyUnavailable&&<div className="mp-warning notice warn">Historique financier incomplet ou indisponible.</div>}
+      {ready&&conflicts.length>0&&<div className="mp-warning notice warn">{conflicts.length} chevauchement(s) BookMyCoach : vérifiez les deux outils.</div>}
       {selectedHistory&&<div className="modal-bg" onClick={()=>setSelectedHistory(null)}><div className="modal" onClick={e=>e.stopPropagation()}><h2>{selectedHistory.title}</h2><p>{formatDay(selectedHistory.startsAt)} · {formatTime(selectedHistory.startsAt)}–{formatTime(selectedHistory.endsAt)}</p><p>CA : {euros(selectedHistory.revenue)} · Redevance : {euros(selectedHistory.fee)}</p><p className="muted">{selectedHistory.category==='tournoi'?'Tournoi : modification dans Finances → Tournois.':'Historique financier en lecture seule. Modification dans le journal financier.'}</p><button className="btn ghost" onClick={()=>setSelectedHistory(null)}>Fermer</button></div></div>}
       {selectedExternal&&<div className="modal-bg" onClick={()=>setSelectedExternal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><h2>{selectedExternal.title}</h2><p>{formatDay(selectedExternal.startsAt)} · {formatTime(selectedExternal.startsAt)}–{formatTime(selectedExternal.endsAt)}</p><p className="muted">Cours confirmé importé de BookMyCoach. Modification et annulation dans BookMyCoach uniquement. Aucun crédit de pack décompté.</p><button className="btn ghost" onClick={()=>setSelectedExternal(null)}>Fermer</button></div></div>}
       {sel && (
