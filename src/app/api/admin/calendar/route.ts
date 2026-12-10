@@ -27,7 +27,7 @@ export async function GET(req: Request) {
     pending: (s.bookings ?? []).filter((x: any) => x.status === 'pending').length,
   }));
   const ext=await externalPromise;
-  const history=await supa.from('finance_entries').select('*').gte('activity_date',from).lte('activity_date',to).eq('status','acquis').eq('category','coaching').limit(1000);
-  const historical=historicalCourses((history.data??[]) as FinanceEntry[],new Date().toISOString()).filter(h=>![...sessions,...ext.events].some(e=>e.startsAt<h.endsAt&&e.endsAt>h.startsAt));
+  const history=await supa.from('finance_entries').select('*').gte('activity_date',from).lte('activity_date',to).in('status',['acquis','potentiel']).limit(1000);
+  const historical=historicalCourses((history.data??[]) as FinanceEntry[],new Date().toISOString()).filter(h=>h.category==='tournoi'||![...sessions,...ext.events].some(e=>e.startsAt<h.endsAt&&e.endsAt>h.startsAt));
   return NextResponse.json({ sessions, bookmycoach: ext, historical, historyUnavailable:!!history.error||((history.data?.length??0)>=1000), unavailabilities: (ex ?? []).map((e: any) => ({ id: e.id, startsAt: e.starts_at, endsAt: e.ends_at, reason: e.reason })) });
 }
