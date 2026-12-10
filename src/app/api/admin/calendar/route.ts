@@ -24,6 +24,7 @@ export async function GET(req: Request) {
     id: s.id, startsAt: s.starts_at, endsAt: s.ends_at, status: s.status, capacity: s.capacity, mode: s.booking_mode, secured: s.court_secured,
     visibility: s.visibility, title: s.title ?? s.course_types?.label, course: s.course_types?.code, price: s.price_per_person_cents, groupId: s.group_id,
     taken: (s.bookings ?? []).filter((x: any) => ['pending', 'confirmed'].includes(x.status)).reduce((n: number, x: any) => n + x.participants, 0),
+    booked: (s.bookings ?? []).filter((x: any) => ['confirmed', 'completed'].includes(x.status)).reduce((n: number, x: any) => n + x.participants, 0),
     pending: (s.bookings ?? []).filter((x: any) => x.status === 'pending').length,
   }));
   const ext=await externalPromise;

@@ -28,6 +28,6 @@ export default function AdminNav({ current }: { current: string }) {
       <Link className="coach-return" href="/">Retour au site public ↗</Link>
     </aside>
     <header className="coach-mobile-head"><Link href="/admin" className="coach-brand"><span className="coach-logo">CP</span>Coach Padel Toulouse</Link><details><summary>Menu</summary><nav aria-label="Tous les modules">{SECTIONS.map(section => <div key={section.label}><p>{section.label}</p>{links(section.items)}</div>)}<Link href="/">Retour au site public</Link></nav></details></header>
-    <nav className="coach-bottom" aria-label="Navigation rapide">{links([SECTIONS[0].items[0], SECTIONS[1].items[0], SECTIONS[0].items[1], SECTIONS[1].items[1], SECTIONS[2].items[0]])}</nav>
+    <nav className="coach-bottom" aria-label="Navigation rapide">{links([SECTIONS[0].items[0], SECTIONS[1].items[0], SECTIONS[0].items[1], SECTIONS[1].items[1], SECTIONS[3].items[0]])}</nav>
   </>;
 }
