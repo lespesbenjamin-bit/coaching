@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import WeekGrid, { type CalEvent } from '@/components/WeekGrid';
+import type { CalEvent } from '@/components/WeekGrid';
+import CoachWeekGrid, { type CoachEvent } from './CoachWeekGrid';
 import { dayKey, formatDay, formatTime, euros, parisToUtcIso } from '@/lib/dates';
 
 type S = { id: string; startsAt: string; endsAt: string; status: string; capacity: number; mode: string; secured: boolean; visibility: string; title: string; course: string; price: number; groupId: string | null; taken: number; pending: number };
@@ -23,6 +24,8 @@ export default function AdminCalendar() {
   const [anchor, setAnchor] = useState(() => dayKey(new Date().toISOString()));
   const [sessions, setSessions] = useState<S[]>([]);
   const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadedRange, setLoadedRange] = useState('');
   const [sel, setSel] = useState<S | null>(null);
   const [unavs, setUnavs] = useState<U[]>([]);
   const [selU, setSelU] = useState<U | null>(null);
@@ -35,12 +38,19 @@ export default function AdminCalendar() {
 
   const weekStart = mondayOf(anchor); const monthFirst = anchor.slice(0, 7) + '-01';
   const range = view === 'week' ? [weekStart, addDays(weekStart, 6)] : [addDays(mondayOf(monthFirst), 0), addDays(mondayOf(monthFirst), 41)];
-  const load = useCallback(async () => {
-    const r = await fetch(`/api/admin/calendar?from=${range[0]}&to=${range[1]}`, { cache: 'no-store' });
-    if (!r.ok) { setErr('Impossible de charger le calendrier.'); return; }
-    setErr(''); const j = await r.json(); setSessions(j.sessions); setUnavs(j.unavailabilities ?? []);
+  const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true); setErr('');
+    try {
+      const r = await fetch(`/api/admin/calendar?from=${range[0]}&to=${range[1]}`, { cache: 'no-store', signal });
+      if (!r.ok) throw new Error('Impossible de charger le calendrier.');
+      const j = await r.json();
+      if (signal?.aborted) return;
+      setSessions(j.sessions); setUnavs(j.unavailabilities ?? []); setLoadedRange(range.join('/'));
+    } catch (e) { if (!signal?.aborted) setErr('Impossible de charger le calendrier.'); }
+    finally { if (!signal?.aborted) setLoading(false); }
   }, [range[0], range[1]]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { const controller = new AbortController(); load(controller.signal); return () => controller.abort(); }, [load]);
+
 
   const shift = (n: number) => view === 'week' ? setAnchor(addDays(anchor, 7 * n)) : setAnchor(addDays(monthFirst, n > 0 ? 32 : -1).slice(0, 8) + '01');
   const uEvents: CalEvent[] = unavs.flatMap(u => {
@@ -52,7 +62,7 @@ export default function AdminCalendar() {
     }
     return out;
   });
-  const events: CalEvent[] = [...uEvents, ...sessions.map(s => ({ id: s.id, startsAt: s.startsAt, endsAt: s.endsAt, title: s.title, sub: `${s.taken}/${s.capacity}${s.pending ? ` · ${s.pending} à valider` : ''}`, tone: tone(s) }))];
+  const events: CoachEvent[] = [...uEvents, ...sessions.map(s => ({ id: s.id, startsAt: s.startsAt, endsAt: s.endsAt, title: s.title, sub: `${s.taken}/${s.capacity}${s.pending ? ` · ${s.pending} à valider` : ''}`, tone: tone(s), kind:s.course, taken:s.taken, capacity:s.capacity, pending:s.pending }))];
   const byDay = sessions.reduce<Record<string, S[]>>((a, s) => { (a[dayKey(s.startsAt)] ??= []).push(s); return a; }, {});
   const cells = Array.from({ length: 42 }, (_, i) => addDays(mondayOf(monthFirst), i));
 
@@ -82,27 +92,34 @@ export default function AdminCalendar() {
     setCreate(null); load();
   }
 
+  const ready = !loading && !err && loadedRange === range.join('/');
+  const shown = sessions.filter(s => dayKey(s.startsAt) >= range[0] && dayKey(s.startsAt) <= range[1]);
+  const openCreate = () => { setCourse('individuel'); setKind('slot'); setAllDay(false); setWarn(null); setFormErr(''); setCreate({date:anchor,time:'09:00'}); };
   return (
-    <div>
-      <div className="bar nowrap">
+    <div className="coach-calendar">
+      <div className="agenda-kpis">
+        {[[shown.length,'Créneaux planifiés'],[shown.filter(s=>tone(s)==='open').length,'Créneaux disponibles'],[shown.filter(s=>s.groupId).length,'Séances de groupe'],[shown.reduce((n,s)=>n+s.pending,0),'Demandes à valider']].map(([n,label])=><div className="panel" key={label}><small>{label}</small><strong>{ready ? n : '—'}</strong></div>)}
+      </div>
+      <div className="bar agenda-toolbar">
         <div className="row-actions"><button className="btn ghost" onClick={() => shift(-1)} aria-label="Précédent">←</button>
           <button className="btn ghost" onClick={() => setAnchor(dayKey(new Date().toISOString()))}>Aujourd’hui</button>
           <button className="btn ghost" onClick={() => shift(1)} aria-label="Suivant">→</button></div>
         <b className="cap">{view === 'week' ? `Semaine du ${formatDay(`${weekStart}T12:00:00Z`)}` : new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${monthFirst}T12:00:00Z`))}</b>
-        <div className="seg"><button className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Semaine</button><button className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>Mois</button></div>
+        <div className="agenda-toolbar-end"><div className="seg"><button className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Semaine</button><button className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>Mois</button></div><button className="btn" onClick={openCreate}>＋ Créer</button></div>
       </div>
-      <div className="legend" style={{ marginBottom: 8 }}><span><i style={{ background: 'var(--yellow)' }} />Libre</span><span><i style={{ borderStyle: 'dashed' }} />Demande à valider</span><span><i style={{ background: '#ddd' }} />Complet</span><span><i style={{ background: 'var(--black)' }} />Groupe</span><span><i style={{ background: '#f3f3f3', borderColor: '#bbb' }} />Indisponible</span></div>
+      <div className="agenda-legend">{[['open','Disponible'],['pending','À valider'],['full','Complet'],['group','Groupe'],['muted','Indisponible']].map(([tone,label])=><span key={tone}><i className={tone}/>{label}</span>)}</div>
       <p className="muted" style={{ margin: '0 0 8px' }}>{view === 'week' ? 'Cliquez sur une zone vide pour créer un créneau ou une indisponibilité, ou sur un élément pour le gérer.' : 'Cliquez sur un jour pour l’ouvrir en vue semaine.'}</p>
-      {err && <div className="notice bad">{err}</div>}
+      {err && <div className="notice bad">{err} <button className="btn ghost" onClick={() => load()}>Réessayer</button></div>}
+      {!ready && !err && <div className="panel empty" role="status">Chargement du planning…</div>}
 
-      {view === 'week' ? <WeekGrid weekStart={weekStart} events={events} selectedId={sel?.id} onEvent={e => { if (e.id.startsWith('u:')) setSelU(unavs.find(u => u.id === e.id.split(':')[1]) ?? null); else setSel(sessions.find(s => s.id === e.id) ?? null); }} onEmpty={(date, time) => { setCourse('individuel'); setKind('slot'); setAllDay(false); setWarn(null); setFormErr(''); setCreate({ date, time }); }} /> : (
+      {ready && (view === 'week' ? <CoachWeekGrid weekStart={weekStart} events={events} onEvent={e => { if (e.id.startsWith('u:')) setSelU(unavs.find(u => u.id === e.id.split(':')[1]) ?? null); else setSel(sessions.find(s => s.id === e.id) ?? null); }} onEmpty={(date, time) => { setCourse('individuel'); setKind('slot'); setAllDay(false); setWarn(null); setFormErr(''); setCreate({ date, time }); }} /> : (
         <div className="month">
           {WD.map(w => <div key={w} className="h">{w}</div>)}
           {cells.map(d => { const l = byDay[d] ?? []; const other = d.slice(0, 7) !== monthFirst.slice(0, 7); return (
             <button key={d} className="cell" style={other ? { opacity: .45 } : undefined} onClick={() => { setAnchor(d); setView('week'); }}>
               <b>{+d.slice(8)}</b>{l.length > 0 && <em>{l.length} créneau{l.length > 1 ? 'x' : ''}{l.some(s => s.pending) ? ' • à valider' : ''}</em>}{unavs.some(u => dayKey(u.startsAt) <= d && d <= dayKey(new Date(new Date(u.endsAt).getTime() - 1).toISOString())) && <em style={{ color: 'var(--bad)' }}>Indisponible</em>}
             </button>); })}
-        </div>)}
+        </div>))}
 
       {sel && (
         <div className="modal-bg" onClick={() => setSel(null)}><div className="modal" onClick={e => e.stopPropagation()}>

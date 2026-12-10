@@ -1,0 +1,51 @@
+.coach-agenda .wrap{max-width:1440px}
+.coach-agenda .coach-heading{margin:0}
+.coach-agenda .seg{background:#e8edf2;border:0;border-radius:12px;padding:4px;gap:3px;align-items:center}
+.coach-agenda .seg button,.coach-agenda .seg a{border:0;background:transparent;color:#475569;border-radius:9px;padding:8px 13px;font:inherit;font-weight:500;letter-spacing:0;text-transform:none;text-decoration:none}
+.coach-agenda .seg .on{background:white;color:#0f172a;box-shadow:0 1px 4px #0f172a15}
+.agenda-requests{margin:20px 0}
+.agenda-clear{display:flex;align-items:center;gap:9px;color:#516238;font-size:13px;background:#f1f8e6;border:1px solid #dcebc7;border-radius:12px;padding:10px 14px}
+.agenda-clear span{display:grid;place-items:center;width:22px;height:22px;background:#d9ff3f;border-radius:50%;font-weight:700}
+.agenda-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.agenda-kpis small{display:block;color:#64748b;font-size:11px;font-weight:500}
+.agenda-kpis strong{display:block;font-size:26px;font-weight:600;line-height:1.2;margin-top:6px}
+.agenda-toolbar{gap:12px;flex-wrap:wrap}
+.agenda-toolbar .cap{font-size:15px;font-weight:600}
+.agenda-toolbar-end{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.agenda-legend{display:flex;gap:12px;flex-wrap:wrap;color:#475569;font-size:12px;margin:12px 0}
+.agenda-legend span{display:flex;align-items:center;gap:5px}
+.agenda-legend i{width:10px;height:10px;border-radius:4px;background:var(--event-border)}
+.coach-week{border:1px solid #e2e8f0;background:white;border-radius:18px;overflow:hidden;box-shadow:0 3px 16px #0f172a08}
+.coach-week-scroll{overflow:auto}
+.coach-week-grid{display:grid;grid-template-columns:56px repeat(7,minmax(110px,1fr));min-width:826px}
+.coach-time-header{display:grid;place-items:center;font-size:11px;color:#64748b;border-bottom:1px solid #e2e8f0}
+.coach-day-head{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-left:1px solid #eef2f6;border-bottom:1px solid #e2e8f0;color:#64748b}
+.coach-day-head b{font-size:21px;color:#172033;font-weight:600;display:grid;place-items:center;width:34px;height:34px;border-radius:12px}
+.coach-day-head.is-today b{background:#d9ff3f;color:#172000}
+.coach-day-head small{font-size:10px}
+.coach-time-axis div{padding:5px 7px;text-align:right;font-size:11px;color:#64748b;font-variant-numeric:tabular-nums}
+.coach-day-col{position:relative;border-left:1px solid #eef2f6;background-image:linear-gradient(to bottom,#e8edf2 1px,transparent 1px);cursor:copy}
+.coach-day-col.is-today{background-color:#f8fce9}
+.coach-event,.agenda-legend i{--event-border:#80a902;--event-bg:#f0f8d7;--event-ink:#344800}
+.coach-event.pending,.agenda-legend i.pending{--event-border:#d78b16;--event-bg:#fff2d6;--event-ink:#784407}
+.coach-event.full,.agenda-legend i.full{--event-border:#328775;--event-bg:#dff4ee;--event-ink:#145749}
+.coach-event.group,.agenda-legend i.group{--event-border:#6384bb;--event-bg:#e6eefb;--event-ink:#294974}
+.coach-event.muted,.agenda-legend i.muted{--event-border:#94a3b8;--event-bg:#edf1f5;--event-ink:#475569}
+.coach-event{position:absolute;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;gap:1px;text-align:left;border:0;border-left:3px solid var(--event-border);border-radius:8px;background:var(--event-bg);color:var(--event-ink);padding:3px 5px;cursor:pointer;font:inherit;line-height:1.15}
+.coach-event:hover{filter:brightness(.95);box-shadow:0 2px 6px #0f172a22;z-index:2}
+.coach-event strong{font-size:12px;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.coach-event-time,.coach-event-detail{font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.coach-event-progress{display:block;height:3px;background:#ffffffa0;border-radius:4px;overflow:hidden;flex-shrink:0;margin-top:2px}
+.coach-event-progress i{display:block;height:100%;background:var(--event-border);border-radius:4px}
+.coach-all-day{border:0;border-radius:6px;background:#edf1f5;color:#475569;font:inherit;font-size:10px;padding:4px;cursor:pointer}
+.coach-day-picker{display:none}
+.coach-agenda .month{gap:6px;background:white;border:1px solid #e2e8f0;border-radius:16px;padding:10px}
+.coach-agenda .cell{min-height:84px;border-radius:10px;border-color:#e2e8f0;padding:8px}
+.coach-agenda .cell:hover{background:#f0f8d7}
+.coach-agenda .day{border-radius:14px;overflow:hidden}.coach-agenda .day h3{background:#f1f5f9;color:#334155}
+@media(max-width:900px){.agenda-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.coach-day-picker{display:grid;grid-template-columns:repeat(7,1fr);padding:8px;gap:3px;border-bottom:1px solid #e2e8f0}.coach-day-picker button{display:grid;justify-items:center;gap:3px;border:0;border-radius:10px;background:#f1f5f9;padding:7px 2px;font:inherit;color:#475569;font-size:11px}.coach-day-picker button[aria-pressed=true]{background:#d9ff3f;color:#172000}.coach-day-picker b{font-size:16px}.coach-week-grid{grid-template-columns:52px minmax(0,1fr);min-width:0}.coach-day-head:not(.selected-day),.coach-day-col:not(.selected-day){display:none}.coach-event strong{font-size:13px}.coach-event-time,.coach-event-detail{font-size:11px}.agenda-toolbar .cap{order:-1;width:100%}.coach-agenda .cell{min-height:54px;padding:3px}.coach-agenda .cell em{font-size:9px;overflow-wrap:anywhere}}
+.coach-event.compact{gap:0;justify-content:center;flex-direction:row;align-items:center}
+.coach-event.compact .coach-event-time{flex-shrink:0;font-size:10px}
+.coach-event.compact strong{min-width:0;flex:1}
+.coach-event.compact .coach-event-detail,.coach-event.compact .coach-event-progress{display:none}
