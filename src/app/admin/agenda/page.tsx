@@ -6,6 +6,7 @@ import { STATUS_LABELS, type BookingStatus } from '@/lib/booking-rules';
 import { BookingButtons, NoteField, SessionForm, DeleteSession } from './Actions';
 import AdminNav from '@/components/AdminNav';
 import AdminCalendar from './AdminCalendar';
+import './agenda.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Agenda — administration', robots: { index: false, follow: false } };
@@ -33,14 +34,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
   const days = ((sessions ?? []) as any[]).reduce<Record<string, any[]>>((a, s) => { (a[dayKey(s.starts_at)] ??= []).push(s); return a; }, {});
 
   return (
-    <main className="main"><div className="wrap">
+    <main className="main coach-agenda"><div className="wrap">
       <AdminNav current="agenda" />
-      <div className="bar"><h1 style={{ fontSize: 30 }}>Agenda</h1>
+      <div className="bar"><div className="coach-heading"><h1>Agenda</h1><p>Votre planning, vos réservations et vos disponibilités.</p></div>
         <form action={logout}><button className="btn ghost" style={{ padding: '8px 14px' }}>Déconnexion</button></form></div>
 
-      <section style={{ marginBottom: 28 }}>
+      <section className="agenda-requests">
         <h2 style={{ marginBottom: 10 }}>Demandes en attente ({pending.length})</h2>
-        {pending.length === 0 ? <div className="panel empty">Aucune demande en attente.</div> : (
+        {pending.length === 0 ? <div className="agenda-clear"><span aria-hidden="true">✓</span> Vous êtes à jour · Aucune demande en attente.</div> : (
           <div className="panel scroll"><table><thead><tr><th>Cours</th><th>Client</th><th>Note</th><th>Actions</th></tr></thead><tbody>
             {pending.map(b => (
               <tr key={b.id}>
@@ -52,13 +53,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
           </tbody></table></div>)}
       </section>
 
-      <div className="seg" style={{ marginBottom: 16 }}><a href="/admin/agenda"><button className={!listMode ? 'on' : ''}>Calendrier</button></a><a href="?vue=liste"><button className={listMode ? 'on' : ''}>Liste</button></a></div>
+      <div className="seg" style={{ marginBottom: 16 }}><a href="/admin/agenda" className={!listMode ? 'on' : ''}>Calendrier</a><a href="?vue=liste" className={listMode ? 'on' : ''}>Liste</a></div>
       {!listMode && <AdminCalendar />}
 
       {listMode && <div className="grid2">
         <section>
           <div className="bar"><h2>Planning</h2>
-            <div className="seg"><a href="?vue=semaine"><button className={horizon === 7 ? 'on' : ''}>7 jours</button></a><a href="?vue=mois"><button className={horizon === 31 ? 'on' : ''}>Mois</button></a></div></div>
+            <div className="seg"><a href="?vue=semaine" className={horizon === 7 ? 'on' : ''}>7 jours</a><a href="?vue=mois" className={horizon === 31 ? 'on' : ''}>Mois</a></div></div>
           {Object.keys(days).length === 0 ? <div className="panel empty">Aucun créneau sur la période. Ajoutez-en avec le formulaire.</div> : (
             <div className="days">{Object.entries(days).map(([d, list]) => (
               <div className="day" key={d}><h3>{formatDay(`${d}T12:00:00Z`)}</h3>
