@@ -50,3 +50,4 @@
 .coach-event.compact strong{min-width:0;flex:1}
 .coach-event.compact .coach-event-detail,.coach-event.compact .coach-event-progress{display:none}
 .coach-event.external,.agenda-legend i.external{--event-border:#8b5cf6;--event-bg:#f0e9ff;--event-ink:#5521a6}
+.coach-event.history{background:#e2efd9;color:#233c25;border:1px solid #93ba80;border-left:4px solid #57884b}.agenda-legend i.history{background:#93ba80}

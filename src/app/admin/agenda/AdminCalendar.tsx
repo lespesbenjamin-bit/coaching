@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import type { CalendarSync, ExternalCourse } from '@/lib/bookmycoach';
+import type { HistoricalCourse } from '@/lib/finance-history-calendar';
 import type { CalEvent } from '@/components/WeekGrid';
 import CoachWeekGrid, { type CoachEvent } from './CoachWeekGrid';
 import { dayKey, formatDay, formatTime, euros, parisToUtcIso } from '@/lib/dates';
@@ -25,6 +26,9 @@ export default function AdminCalendar() {
   const [anchor, setAnchor] = useState(() => dayKey(new Date().toISOString()));
   const [sessions, setSessions] = useState<S[]>([]);
   const [external, setExternal] = useState<CalendarSync>({status:'unconfigured',events:[]});
+  const [historical,setHistorical]=useState<HistoricalCourse[]>([]);
+  const [historyUnavailable,setHistoryUnavailable]=useState(false);
+  const [selectedHistory,setSelectedHistory]=useState<HistoricalCourse|null>(null);
   const [selectedExternal,setSelectedExternal] = useState<ExternalCourse|null>(null);
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(true);
@@ -48,7 +52,7 @@ export default function AdminCalendar() {
       if (!r.ok) throw new Error('Impossible de charger le calendrier.');
       const j = await r.json();
       if (signal?.aborted) return;
-      setExternal(j.bookmycoach ?? {status:'unconfigured',events:[]}); setSessions(j.sessions); setUnavs(j.unavailabilities ?? []); setLoadedRange(range.join('/'));
+      setHistorical(j.historical??[]);setHistoryUnavailable(!!j.historyUnavailable);setExternal(j.bookmycoach ?? {status:'unconfigured',events:[]}); setSessions(j.sessions); setUnavs(j.unavailabilities ?? []); setLoadedRange(range.join('/'));
     } catch (e) { if (!signal?.aborted) setErr('Impossible de charger le calendrier.'); }
     finally { if (!signal?.aborted) setLoading(false); }
   }, [range[0], range[1]]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -66,7 +70,7 @@ export default function AdminCalendar() {
     return out;
   });
   const externalEvents: CoachEvent[] = external.events.map(e=>({...e,tone:'full',source:'bookmycoach',sub:'BookMyCoach · confirmé'}));
-  const events: CoachEvent[] = [...uEvents,...externalEvents, ...sessions.map(s => ({ id: s.id, startsAt: s.startsAt, endsAt: s.endsAt, title: s.title, sub: `${s.taken}/${s.capacity}${s.pending ? ` · ${s.pending} à valider` : ''}`, tone: tone(s), kind:s.course, taken:s.taken, capacity:s.capacity, pending:s.pending }))];
+  const events: CoachEvent[] = [...uEvents,...externalEvents,...historical.map(h=>({...h,tone:'full' as const,source:'history' as const,sub:'Historique · réalisé'})), ...sessions.map(s => ({ id: s.id, startsAt: s.startsAt, endsAt: s.endsAt, title: s.title, sub: `${s.taken}/${s.capacity}${s.pending ? ` · ${s.pending} à valider` : ''}`, tone: tone(s), kind:s.course, taken:s.taken, capacity:s.capacity, pending:s.pending }))];
   const byDay = sessions.reduce<Record<string, S[]>>((a, s) => { (a[dayKey(s.startsAt)] ??= []).push(s); return a; }, {});
   const cells = Array.from({ length: 42 }, (_, i) => addDays(mondayOf(monthFirst), i));
 
@@ -106,6 +110,7 @@ export default function AdminCalendar() {
       <div className="panel" style={{marginBottom:14,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
         <strong>BookMyCoach</strong><span className="muted">{!ready?'Synchronisation…':external.status==='ok'?externalCount+' cours confirmés · synchronisé':external.status==='partial'?'Synchronisation partielle : certains événements ne sont pas pris en charge':external.status==='error'?'Synchronisation indisponible : ne pas considérer ces horaires comme libres':'Connexion à configurer dans Vercel'}</span><button className="btn ghost" onClick={()=>load()}>Actualiser</button>
       </div>
+      {ready&&historyUnavailable&&<div className="notice warn">Historique financier incomplet ou indisponible.</div>}
       {ready&&conflicts.length>0&&<div className="notice warn">{conflicts.length} cours BookMyCoach chevauche(nt) un créneau interne. Vérifiez les disponibilités dans les deux outils.</div>}
       <div className="agenda-kpis">
         {[[shown.length,'Créneaux planifiés'],[shown.filter(s=>tone(s)==='open').length,'Créneaux disponibles'],[shown.filter(s=>s.groupId).length,'Séances de groupe'],[shown.reduce((n,s)=>n+s.pending,0),'Demandes à valider']].map(([n,label])=><div className="panel" key={label}><small>{label}</small><strong>{ready ? n : '—'}</strong></div>)}
@@ -117,20 +122,21 @@ export default function AdminCalendar() {
         <b className="cap">{view === 'week' ? `Semaine du ${formatDay(`${weekStart}T12:00:00Z`)}` : new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${monthFirst}T12:00:00Z`))}</b>
         <div className="agenda-toolbar-end"><div className="seg"><button className={view === 'week' ? 'on' : ''} onClick={() => setView('week')}>Semaine</button><button className={view === 'month' ? 'on' : ''} onClick={() => setView('month')}>Mois</button></div><button className="btn" onClick={openCreate}>＋ Créer</button></div>
       </div>
-      <div className="agenda-legend">{[['open','Disponible'],['pending','À valider'],['full','Complet'],['group','Groupe'],['muted','Indisponible'],['external','BookMyCoach']].map(([tone,label])=><span key={tone}><i className={tone}/>{label}</span>)}</div>
+      <div className="agenda-legend">{[['open','Disponible'],['pending','À valider'],['full','Complet'],['group','Groupe'],['muted','Indisponible'],['external','BookMyCoach'],['history','Historique réalisé']].map(([tone,label])=><span key={tone}><i className={tone}/>{label}</span>)}</div>
       <p className="muted" style={{ margin: '0 0 8px' }}>{view === 'week' ? 'Cliquez sur une zone vide pour créer un créneau ou une indisponibilité, ou sur un élément pour le gérer.' : 'Cliquez sur un jour pour l’ouvrir en vue semaine.'}</p>
       {err && <div className="notice bad">{err} <button className="btn ghost" onClick={() => load()}>Réessayer</button></div>}
       {!ready && !err && <div className="panel empty" role="status">Chargement du planning…</div>}
 
-      {ready && (view === 'week' ? <CoachWeekGrid weekStart={weekStart} events={events} onEvent={e => { if(e.source==='bookmycoach')setSelectedExternal(external.events.find(x=>x.id===e.id)??null); else if (e.id.startsWith('u:')) setSelU(unavs.find(u => u.id === e.id.split(':')[1]) ?? null); else setSel(sessions.find(s => s.id === e.id) ?? null); }} onEmpty={(date, time) => { setCourse('individuel'); setKind('slot'); setAllDay(false); setWarn(null); setFormErr(''); setCreate({ date, time }); }} /> : (
+      {ready && (view === 'week' ? <CoachWeekGrid weekStart={weekStart} events={events} onEvent={e => { if(e.source==='history')setSelectedHistory(historical.find(x=>x.id===e.id)??null); else if(e.source==='bookmycoach')setSelectedExternal(external.events.find(x=>x.id===e.id)??null); else if (e.id.startsWith('u:')) setSelU(unavs.find(u => u.id === e.id.split(':')[1]) ?? null); else setSel(sessions.find(s => s.id === e.id) ?? null); }} onEmpty={(date, time) => { setCourse('individuel'); setKind('slot'); setAllDay(false); setWarn(null); setFormErr(''); setCreate({ date, time }); }} /> : (
         <div className="month">
           {WD.map(w => <div key={w} className="h">{w}</div>)}
           {cells.map(d => { const l = byDay[d] ?? []; const other = d.slice(0, 7) !== monthFirst.slice(0, 7); return (
             <button key={d} className="cell" style={other ? { opacity: .45 } : undefined} onClick={() => { setAnchor(d); setView('week'); }}>
-              <b>{+d.slice(8)}</b>{external.events.filter(e=>dayKey(e.startsAt)===d).length>0&&<em style={{color:'#6d28d9'}}>{external.events.filter(e=>dayKey(e.startsAt)===d).length} BookMyCoach</em>}{l.length > 0 && <em>{l.length} créneau{l.length > 1 ? 'x' : ''}{l.some(s => s.pending) ? ' • à valider' : ''}</em>}{unavs.some(u => dayKey(u.startsAt) <= d && d <= dayKey(new Date(new Date(u.endsAt).getTime() - 1).toISOString())) && <em style={{ color: 'var(--bad)' }}>Indisponible</em>}
+              <b>{+d.slice(8)}</b>{historical.filter(e=>dayKey(e.startsAt)===d).length>0&&<em>{historical.filter(e=>dayKey(e.startsAt)===d).length} réalisés</em>}{external.events.filter(e=>dayKey(e.startsAt)===d).length>0&&<em style={{color:'#6d28d9'}}>{external.events.filter(e=>dayKey(e.startsAt)===d).length} BookMyCoach</em>}{l.length > 0 && <em>{l.length} créneau{l.length > 1 ? 'x' : ''}{l.some(s => s.pending) ? ' • à valider' : ''}</em>}{unavs.some(u => dayKey(u.startsAt) <= d && d <= dayKey(new Date(new Date(u.endsAt).getTime() - 1).toISOString())) && <em style={{ color: 'var(--bad)' }}>Indisponible</em>}
             </button>); })}
         </div>))}
 
+      {selectedHistory&&<div className="modal-bg" onClick={()=>setSelectedHistory(null)}><div className="modal" onClick={e=>e.stopPropagation()}><h2>{selectedHistory.title}</h2><p>{formatDay(selectedHistory.startsAt)} · {formatTime(selectedHistory.startsAt)}–{formatTime(selectedHistory.endsAt)}</p><p>CA : {euros(selectedHistory.revenue)} · Redevance : {euros(selectedHistory.fee)}</p><p className="muted">Historique financier en lecture seule. Modification dans le journal financier.</p><button className="btn ghost" onClick={()=>setSelectedHistory(null)}>Fermer</button></div></div>}
       {selectedExternal&&<div className="modal-bg" onClick={()=>setSelectedExternal(null)}><div className="modal" onClick={e=>e.stopPropagation()}><h2>{selectedExternal.title}</h2><p>{formatDay(selectedExternal.startsAt)} · {formatTime(selectedExternal.startsAt)}–{formatTime(selectedExternal.endsAt)}</p><p className="muted">Cours confirmé importé de BookMyCoach. Modification et annulation dans BookMyCoach uniquement. Aucun crédit de pack décompté.</p><button className="btn ghost" onClick={()=>setSelectedExternal(null)}>Fermer</button></div></div>}
       {sel && (
         <div className="modal-bg" onClick={() => setSel(null)}><div className="modal" onClick={e => e.stopPropagation()}>
