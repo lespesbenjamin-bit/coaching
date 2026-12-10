@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { adminCustomerSchema } from '@/lib/admin-customer-validation';
 import { guard, friendly, go } from '@/lib/backoffice';
 
 const uuid = z.string().uuid();
@@ -169,10 +170,12 @@ export async function saveSettings(fd: FormData) {
   revalidatePath('/admin/parametres'); go('/admin/parametres', 'Paramètres enregistrés (appliqués aux prochains calculs)');
 }
 export async function createCustomer(fd: FormData) {
-  const svc = await guard(); const p = z.object({ first: z.string().trim().min(1).max(60), last: z.string().trim().min(1).max(60), email: z.string().trim().toLowerCase().email().max(120), phone: z.string().trim().min(6).max(30), level: text(40) }).safeParse(get(fd));
+  const svc = await guard(); const p = adminCustomerSchema.safeParse(get(fd));
   if (!p.success) go('/admin/joueurs', undefined, 'Champs invalides');
-  const { data: ex } = await svc.from('customers').select('id').eq('email', p.data.email).maybeSingle();
-  if (ex) go(`/admin/joueurs/fiche/${ex.id}`, 'Un joueur avec cet e-mail existe déjà : fiche ouverte');
+  if (p.data.email) {
+    const { data: ex } = await svc.from('customers').select('id').eq('email', p.data.email).maybeSingle();
+    if (ex) go(`/admin/joueurs/fiche/${ex.id}`, 'Un joueur avec cet e-mail existe déjà : fiche ouverte');
+  }
   const { data, error } = await svc.from('customers').insert({ first_name: p.data.first, last_name: p.data.last, email: p.data.email, phone: p.data.phone, level: p.data.level }).select('id').single();
   if (error || !data) go('/admin/joueurs', undefined, 'Création impossible');
   go(`/admin/joueurs/fiche/${data.id}`, 'Fiche joueur créée');

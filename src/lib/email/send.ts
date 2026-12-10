@@ -12,7 +12,7 @@ export function emailConfigured() {
 type Ctx = {
   booking: { id: string; participants: number; price_total_cents: number };
   session: { starts_at: string; ends_at: string; course_label: string };
-  customer: { first_name: string; last_name: string; email: string; phone: string };
+  customer: { first_name: string; last_name: string; email: string | null; phone: string | null };
 };
 
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -31,7 +31,7 @@ function content(kind: EmailKind, c: Ctx) {
     case 'cancelled': return { to: c.customer.email, subject: 'Votre cours est annulé',
       html: `<p>Bonjour ${name},</p><p>Votre réservation est <b>annulée</b>.</p>${recap}<p>Benjamin — Coach Padel Toulouse</p>` };
     case 'admin_new': return { to: process.env.ADMIN_NOTIFY_EMAIL!, subject: `Nouvelle demande : ${c.session.course_label}`,
-      html: `<p>Nouvelle réservation de ${esc(c.customer.first_name)} ${esc(c.customer.last_name)} (${esc(c.customer.email)}, ${esc(c.customer.phone)}).</p>${recap}<p>À traiter dans /admin/agenda</p>` };
+      html: `<p>Nouvelle réservation de ${esc(c.customer.first_name)} ${esc(c.customer.last_name)} (${esc(c.customer.email ?? 'Non renseigné')}, ${esc(c.customer.phone ?? 'Non renseigné')}).</p>${recap}<p>À traiter dans /admin/agenda</p>` };
   }
 }
 
@@ -39,12 +39,14 @@ function content(kind: EmailKind, c: Ctx) {
 export async function sendBookingEmail(kind: EmailKind, c: Ctx): Promise<'sent' | 'skipped' | 'not_configured' | 'failed'> {
   if (!emailConfigured()) return 'not_configured';
   if (kind === 'admin_new' && !process.env.ADMIN_NOTIFY_EMAIL) return 'not_configured';
+  if (kind !== 'admin_new' && !c.customer.email?.trim()) return 'skipped';
+  const m = content(kind, c);
+  if (!m.to) return 'skipped';
   const supa = serviceClient();
   const key = `${c.booking.id}:${kind}`;
   const { error: dup } = await supa.from('email_log').insert({ booking_id: c.booking.id, kind, idempotency_key: key, status: 'pending' });
   if (dup) return 'skipped';                           // clé déjà présente : déjà envoyé ou en cours
   try {
-    const m = content(kind, c);
     const { error } = await new Resend(process.env.RESEND_API_KEY).emails.send(
       { from: process.env.EMAIL_FROM!, to: m.to, subject: m.subject, html: m.html }, { idempotencyKey: key });
     if (error) throw new Error(error.message);
