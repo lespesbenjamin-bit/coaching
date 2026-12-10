@@ -1,11 +1,10 @@
 import {redirect} from 'next/navigation';
 import {getAdminUser} from '@/lib/auth';
-import {serviceClient} from '@/lib/supabase/admin';
-import {readBookMyCoach} from '@/lib/bookmycoach';
-import {dayKey,parisToUtcIso,durationMin} from '@/lib/dates';
+import {financeReport} from '@/lib/finance-report';
+import {dayKey,formatTime} from '@/lib/dates';
 import {periods,validDate,addDays,periodRows,summarize,euros,type FinanceEntry} from '@/lib/finance';
 import AdminNav from '@/components/AdminNav';
-import EntryForm,{type Candidate} from './EntryForm';
+import EntryForm from './EntryForm';
 import {saveSettings} from './actions';
 import Dashboard from './Dashboard';
 import './finance.css';
@@ -21,14 +20,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{date?:s
  const prevAnchor=addDays(journalRange[0],-1);
  const prev=filter==='day'?[prevAnchor,prevAnchor] as const:filter==='week'?periods(prevAnchor).week:periods(prevAnchor).month;
  const from=prev[0]<month[0]?prev[0]:month[0],to=journalRange[1]>month[1]?journalRange[1]:month[1];
- const svc=serviceClient();const start=parisToUtcIso(from,'00:00'),end=parisToUtcIso(addDays(to,1),'00:00');
- const [data,settings,sessions,external]=await Promise.all([
- svc.from('finance_entries').select('*').gte('activity_date',from).lte('activity_date',to).order('activity_date').limit(1000),
- svc.from('finance_settings').select('urssaf_bps').eq('id',true).single(),
- svc.from('sessions').select('id,title,starts_at,ends_at,group_id,course_types(label),bookings(status)').gte('starts_at',start).lt('starts_at',end).eq('status','open').limit(1000),
- readBookMyCoach(start,end)]);
- const rows=(data.data??[]) as FinanceEntry[];const bps=settings.data?.urssaf_bps??2180;const unavailable=!!data.error||!!settings.error||rows.length>=1000;
- const known=new Set(rows.map(r=>r.source_ref));const candidates:Candidate[]=[...(sessions.data??[]).filter((s:any)=>s.group_id||(s.bookings??[]).some((b:any)=>['confirmed','completed'].includes(b.status))).map((s:any)=>({id:s.id,date:dayKey(s.starts_at),label:s.title??s.course_types?.label??'Cours',minutes:durationMin(s.starts_at,s.ends_at),source:'internal' as const})),...external.events.map(s=>({id:s.id,date:dayKey(s.startsAt),label:s.title,minutes:durationMin(s.startsAt,s.endsAt),source:'bookmycoach' as const}))].filter(s=>!known.has(s.id)&&s.date>=from&&s.date<=to);
+ const {rows,bps,unavailable,partial,unknown,conflicts}=await financeReport(periods(from).month[0],periods(to).month[1]);
+ const pending=periodRows(rows,journalRange).filter(r=>r.status==='potentiel');
+ const exceptions=[...unknown,...conflicts].filter(c=>dayKey(c.startsAt)>=journalRange[0]&&dayKey(c.startsAt)<=journalRange[1]);
  const journal=periodRows(rows,journalRange);const actual=journal.filter(r=>r.status==='acquis');const fees=actual.filter(r=>r.category==='coaching');const href=(t:string,p=filter,d=anchor)=>'?date='+d+'&period='+p+'&tab='+t;
  const dateLabel=(d:string)=>new Date(d+'T12:00:00Z').toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
  const next=addDays(journalRange[1],1);
@@ -38,15 +32,17 @@ export default async function Page({searchParams}:{searchParams:Promise<{date?:s
  <nav className="fin-tabs">{[['overview',"Vue d’ensemble"],['performance','Performance'],['redevances','Redevances'],['journal','Journal'],['parametres','Paramètres']].map(([t,l])=><a key={t} aria-current={tab===t?'page':undefined} className={tab===t?'active':''} href={href(t)}>{l}</a>)}</nav>
  {sp.error&&<div className="notice bad">{sp.error}</div>}
  {unavailable?<div className="notice warn">Module indisponible : vérifiez la migration 019 ou la limite de lecture. Aucun montant ne sera affiché comme zéro par défaut.</div>:<>
- <div className="fin-export"><span className="muted">Provision URSSAF : {bps/100} % · Réalisé uniquement</span><a className="btn ghost" href={'/api/admin/finances/export?date='+anchor+'&period='+filter}>Excel privé</a><a className="btn ghost" href={'/api/admin/finances/export?date='+anchor+'&period='+filter+'&kind=club'}>Relevé club</a></div>
+ <div className="fin-export"><span className="muted">Provision URSSAF : {bps/100} % · Prestations réalisées estimées</span><a className="btn ghost" href={'/api/admin/finances/export?date='+anchor+'&period='+filter}>Excel privé</a><a className="btn ghost" href={'/api/admin/finances/export?date='+anchor+'&period='+filter+'&kind=club'}>Relevé club</a></div>
+ {partial&&<div className="notice warn">Synchronisation agenda incomplète : les montants peuvent être partiels.</div>}
+ {exceptions.length>0&&<div className="notice warn">{exceptions.length} séance(s) non chiffrée(s) : type, joueurs manquants ou doublon possible. Voir Journal.</div>}
+ {tab==='overview'&&pending.length>0&&<section className="panel finance-block"><h2>Réservations futures · {pending.length} opération(s)</h2><strong>{euros(summarize(pending,bps).revenue)}</strong><p className="muted">CA estimé réservé, exclu des graphiques du réalisé.</p></section>}
  {(tab==='overview'||tab==='performance')&&<Dashboard rows={actual} previous={periodRows(rows,prev).filter(r=>r.status==='acquis')} monthly={periodRows(rows,month).filter(r=>r.status==='acquis')} bps={bps} range={journalRange} tab={tab} comparison={dateLabel(prev[0])+' – '+dateLabel(prev[1])}/>}
  {tab==='parametres'&&<section className="panel finance-block"><h2>Paramètres financiers</h2><form action={saveSettings} className="row-actions"><input type="hidden" name="anchor" value={anchor}/><label>Provision URSSAF (%)<input name="rate" inputMode="decimal" defaultValue={bps/100} required/></label><button className="btn ghost">Enregistrer le taux</button></form><p className="muted">Provision calculée sur le CA avant redevances. Hypothèse modifiable, pas un taux légal confirmé.</p></section>}
- {tab==='redevances'&&<section className="panel finance-block"><h2>Redevances club</h2><div className="fin-kpis">{[['Total',fees],['Réglées',fees.filter(r=>r.fee_paid===true)],['À régler',fees.filter(r=>r.fee_paid===false)],['Non renseignées',fees.filter(r=>r.fee_paid===null)]].map(([l,list])=><div className="fin-kpi" key={String(l)}><small>{String(l)}</small><strong>{euros(summarize(list as FinanceEntry[],bps).fee)}</strong></div>)}</div><p className="muted">Les règlements inconnus ne sont pas inclus dans le reste à régler.</p>{fees.filter(r=>r.fee_cents>0).map(r=><details key={r.id}><summary>{r.activity_date} · {r.label} · {euros(r.fee_cents)} · {r.fee_paid===null?'Inconnu':r.fee_paid?'Réglée':'À régler'}</summary><EntryForm anchor={anchor} entry={r}/></details>)}</section>}
+ {tab==='redevances'&&<section className="panel finance-block"><h2>Redevances club</h2><div className="fin-kpis">{[['Total',fees],['Réglées',fees.filter(r=>r.fee_paid===true)],['À régler',fees.filter(r=>r.fee_paid===false)],['Non renseignées',fees.filter(r=>r.fee_paid===null)]].map(([l,list])=><div className="fin-kpi" key={String(l)}><small>{String(l)}</small><strong>{euros(summarize(list as FinanceEntry[],bps).fee)}</strong></div>)}</div><p className="muted">Les règlements inconnus ne sont pas inclus dans le reste à régler.</p>{fees.filter(r=>r.fee_cents>0).map(r=><details key={r.id}><summary>{r.activity_date} · {r.label} · {euros(r.fee_cents)} · {r.fee_paid===null?'Inconnu':r.fee_paid?'Réglée':'À régler'}</summary>{r.id.startsWith("agenda:")?<p className="muted">Calcul automatique · {r.source} · modifier dans l’agenda.</p>:<EntryForm anchor={anchor} entry={r}/>}</details>)}</section>}
  {tab==='journal'&&<>
- <section className="panel finance-block"><h2>Nouvelle ligne</h2><p className="muted">Pour un pack déjà encaissé, saisissez son paiement une seule fois ; les séances associées portent uniquement durée et redevance. Pour les tournois, saisissez votre commission, pas les inscriptions totales.</p><EntryForm anchor={anchor}/></section>
- <section className="panel finance-block"><h2>Séances à renseigner ({candidates.filter(c=>c.date>=journalRange[0]&&c.date<=journalRange[1]).length})</h2><p className="muted">Import en lecture seule : aucune séance n'est comptabilisée avant validation. Les montants ne sont pas fournis par iCal. {external.status!=='ok'?'Flux BookMyCoach non complet ou indisponible.':''} {sessions.error?'Séances internes indisponibles.':''}</p>
- {candidates.filter(c=>c.date>=journalRange[0]&&c.date<=journalRange[1]).map(c=><details key={c.id}><summary>{c.date} · {c.label} · {c.minutes} min · {c.source==='bookmycoach'?'BookMyCoach':'Interne'}</summary><EntryForm anchor={anchor} candidate={c}/></details>)}</section>
- <section className="panel finance-block"><h2>Journal des opérations</h2>{journal.length===0&&<p className="muted">Aucune opération enregistrée.</p>}{journal.map(r=><details key={r.id}><summary>{r.activity_date} · {r.label} · {euros(r.revenue_cents)} · {r.status} · Redevance {euros(r.fee_cents)}</summary><EntryForm anchor={anchor} entry={r}/></details>)}</section>
+ <section className="panel finance-block"><h2>Nouvelle ligne</h2><p className="muted">Les séances de packs figurent déjà dans le CA estimé par prestation ; ne saisissez pas le paiement du pack une seconde fois. Pour les tournois, saisissez votre commission, pas les inscriptions totales.</p><EntryForm anchor={anchor}/></section>
+ <section className="panel finance-block"><h2>Synchronisation des agendas</h2><p className="muted">Les séances confirmées sont intégrées automatiquement. Les annulations retirent les lignes automatiques. Les tarifs sont des estimations par prestation, non des encaissements.</p>{exceptions.map(c=><p key={c.id}>{dayKey(c.startsAt)} · {formatTime(c.startsAt)} · {c.title} · montant non déterminé ou doublon possible</p>)}</section>
+ <section className="panel finance-block"><h2>Journal des opérations</h2>{journal.length===0&&<p className="muted">Aucune opération enregistrée.</p>}{journal.map(r=><details key={r.id}><summary>{r.activity_date} · {r.label} · {euros(r.revenue_cents)} · {r.status} · Redevance {euros(r.fee_cents)}</summary>{r.id.startsWith("agenda:")?<p className="muted">Calcul automatique · {r.source} · modifier dans l’agenda.</p>:<EntryForm anchor={anchor} entry={r}/>}</details>)}</section>
  </>}
  </>}
  </div></main>;
