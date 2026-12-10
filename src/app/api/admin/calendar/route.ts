@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getAdminUser } from '@/lib/auth';
+import { readBookMyCoach } from '@/lib/bookmycoach';
 import { serviceClient } from '@/lib/supabase/admin';
 
 export const dynamic = 'force-dynamic';
@@ -10,6 +11,7 @@ export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams; const from = sp.get('from'); const to = sp.get('to');
   if (!from || !to || !D.test(from) || !D.test(to)) return NextResponse.json({ error: 'Période invalide' }, { status: 400 });
   const a = new Date(`${from}T00:00:00Z`).getTime() - 86400000; const b = new Date(`${to}T00:00:00Z`).getTime() + 2 * 86400000;
+  const externalPromise = readBookMyCoach(new Date(a).toISOString(), new Date(b).toISOString());
   const supa = serviceClient();
   const { data: ex } = await supa.from('calendar_exceptions').select('id,starts_at,ends_at,reason').lt('starts_at', new Date(b).toISOString()).gt('ends_at', new Date(a).toISOString()).order('starts_at');
   const { data, error } = await supa.from('sessions')
@@ -22,5 +24,5 @@ export async function GET(req: Request) {
     taken: (s.bookings ?? []).filter((x: any) => ['pending', 'confirmed'].includes(x.status)).reduce((n: number, x: any) => n + x.participants, 0),
     pending: (s.bookings ?? []).filter((x: any) => x.status === 'pending').length,
   }));
-  return NextResponse.json({ sessions, unavailabilities: (ex ?? []).map((e: any) => ({ id: e.id, startsAt: e.starts_at, endsAt: e.ends_at, reason: e.reason })) });
+  return NextResponse.json({ sessions, bookmycoach: await externalPromise, unavailabilities: (ex ?? []).map((e: any) => ({ id: e.id, startsAt: e.starts_at, endsAt: e.ends_at, reason: e.reason })) });
 }
