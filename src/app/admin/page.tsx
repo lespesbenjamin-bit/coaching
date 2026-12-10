@@ -27,12 +27,12 @@ export default async function Page() {
   const lowIds = ((lowRows.data ?? []) as any[]).map(r => r.customer_id);
   const { data: lowC } = lowIds.length ? await svc.from('customers').select('id,first_name,last_name').in('id', lowIds) : { data: [] as any[] };
   const nameOf = new Map(((lowC ?? []) as any[]).map(c => [c.id, `${c.first_name} ${c.last_name}`]));
-  const Card = ({ n, label, href }: { n: number; label: string; href: string }) => <a href={href} className="panel" style={{ padding: 16, textDecoration: 'none' }}><div style={{ fontSize: 34, fontWeight: 900 }}>{n}</div><div className="muted">{label}</div></a>;
+  const Card = ({ n, label, href }: { n: number; label: string; href: string }) => <a href={href} className="panel coach-kpi"><small>{label}</small><strong>{n}</strong></a>;
   return (
     <main className="main"><div className="wrap">
       <AdminNav current="dashboard" />
-      <h1 style={{ fontSize: 30, marginBottom: 16 }}>Tableau de bord</h1>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 12, marginBottom: 24 }}>
+      <div className="coach-heading"><h1>Tableau de bord</h1><p>Votre activité, les prochaines séances et les actions prioritaires.</p></div>
+      <div className="coach-kpis">
         <Card n={pend.count ?? 0} label="Demandes en attente" href="/admin/agenda" />
         <Card n={week.count ?? 0} label="Séances sur 7 jours" href="/admin/agenda" />
         <Card n={groups.count ?? 0} label="Groupes actifs" href="/admin/groupes" />

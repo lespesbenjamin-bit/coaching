@@ -20,7 +20,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     headers = ['Nom', 'E-mail', 'Téléphone', 'Achats', 'Tickets valides', 'Tickets annulés', 'Montant (€)', 'Premier ticket', 'Dernier ticket', 'Numéros valides'];
     rows = aggregate(tickets).map(p => [p.name, p.email, p.phone ?? '', p.purchases, p.valid, p.cancelled, eur(p.amount_cents), fmtDateTime(p.first), fmtDateTime(p.last), p.codes.join(' ')]);
   } else if (kind === 'tickets') {
-    headers = ['Numéro', 'Nom', 'E-mail', 'Origine', 'Bon cadeau', 'Montant (€)', 'Paiement', 'Date', 'Statut', 'Motif d’annulation'];
+    headers = ['Numéro', 'Nom', 'E-mail', 'Origine', 'Carte cadeau', 'Montant (€)', 'Paiement', 'Date', 'Statut', 'Motif d’annulation'];
     rows = tickets.map(t => [t.code, t.buyer_name, t.buyer_email_norm, t.source === 'purchase' ? 'Achat' : 'Participation gratuite', t.gift_vouchers?.label ?? '', t.gift_vouchers ? eur(t.gift_vouchers.amount_cents) : '', t.gift_vouchers?.status ?? '', fmtDateTime(t.created_at), t.status === 'valid' ? 'Valide' : 'Annulé', t.cancel_reason ?? '']);
   } else {
     headers = ['Numéro', 'Participant'];                       // aucune donnée de contact : numéros valides et prénom + initiale

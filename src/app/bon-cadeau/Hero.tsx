@@ -24,7 +24,7 @@ export default function Hero({ products, initial, media, eyebrow, contest, month
         <div className="evs-copy">
           {eyebrow && <p className="evs-edition">{gift}{eyebrow}</p>}
           <h1 id="bc-title" className="evs-title">Offrez du <em>padel.</em></h1>
-          <p className="evs-desc">Le bon cadeau idéal pour progresser, se perfectionner ou vivre une expérience padel sur mesure avec Benjamin Lespes.</p>
+          <p className="evs-desc">La carte cadeau idéale pour progresser, se perfectionner ou vivre une expérience padel sur mesure avec Benjamin Lespes.</p>
           {contest && <p className="evs-contest"><span className="evs-cbadge">Jeu concours</span><span className="evs-ctext">{contest} <a className="evs-clink" href="/reglement-jeu-concours">Règlement et participation gratuite</a></span></p>}
           <div className="evs-formulas">
             <p className="evs-flabel">Choisissez une formule</p>
@@ -35,7 +35,7 @@ export default function Hero({ products, initial, media, eyebrow, contest, month
                 </button></li>))}
             </ul>
           </div>
-          <a className="evs-btn" href="#configurateur">Choisir un bon cadeau
+          <a className="evs-btn" href="#configurateur">Choisir une carte cadeau
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg></a>
           <ul className="evs-trust">
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.mail} /></svg>Bon reçu en PDF par e-mail</li>

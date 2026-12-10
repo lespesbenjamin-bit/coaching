@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { campaignInput, campaignState, ctaHref, pickActive, pricing, spotlightHtml, type Campaign } from '@/lib/campaigns';
 
-const base: Campaign = { id: '11111111-1111-4111-8111-111111111111', name: 'Noël', eyebrow: 'Édition Noël 2026', title: 'Cette année, offrez du padel.', highlight: 'padel', description: 'Desc', voucher_product: 'pack5', price_cents: null, reference_price_cents: 22500, show_reference: false, cta_label: 'Offrir ce bon cadeau', cta_url: '/bon-cadeau', reassurance: 'Bon cadeau personnalisé en PDF', media_path: null, status: 'published', starts_on: null, ends_on: null, priority: 0, created_at: '2026-11-01T00:00:00Z' };
+const base: Campaign = { id: '11111111-1111-4111-8111-111111111111', name: 'Noël', eyebrow: 'Édition Noël 2026', title: 'Cette année, offrez du padel.', highlight: 'padel', description: 'Desc', voucher_product: 'pack5', price_cents: null, reference_price_cents: 22500, show_reference: false, cta_label: 'Offrir cette carte cadeau', cta_url: '/bon-cadeau', reassurance: 'Carte cadeau personnalisé en PDF', media_path: null, status: 'published', starts_on: null, ends_on: null, priority: 0, created_at: '2026-11-01T00:00:00Z' };
 const T = '2026-12-01';
 
 describe('campagnes', () => {

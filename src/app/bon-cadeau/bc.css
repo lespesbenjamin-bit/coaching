@@ -1,5 +1,5 @@
 @import '@fontsource-variable/inter';
-/* Page bon cadeau — design system isolé sous .bc (aucune règle globale). Palette = coachpadeltoulouse.fr */
+/* Page carte cadeau — design system isolé sous .bc (aucune règle globale). Palette = coachpadeltoulouse.fr */
 .bc{--bc-black:#0b0d0c;--bc-soft:#15181a;--bc-card:#191d1a;--bc-volt:#d9ff3f;--bc-volt-d:#b8db1f;--bc-paper:#f4f4f1;--bc-line:#e7e7e2;--bc-mut:#6d7168;--bc-bad:#b3261e;
   font-family:"Inter Variable",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--bc-black);font-size:16px;line-height:1.55;font-style:normal;letter-spacing:0;background:var(--bc-black);margin:0;overflow-x:clip}
 .bc *{box-sizing:border-box;border-radius:0;font-style:normal}

@@ -1,4 +1,4 @@
-/** Visuel du bon cadeau (aperçu). Purement présentatif : aucun code utilisable n'est jamais affiché ici. */
+/** Visuel de la carte cadeau (aperçu). Purement présentatif : aucun code utilisable n'est jamais affiché ici. */
 export type CardProps = { variant?: 'hero' | 'preview'; subtitle?: string; recipient?: string; message?: string; validity?: string };
 
 function Ball({ className }: { className?: string }) {
@@ -37,7 +37,7 @@ function Ribbon({ className }: { className?: string }) {
 
 export default function VoucherCard({ variant = 'preview', subtitle = 'Cours de padel', recipient, message, validity }: CardProps) {
   return (
-    <div className={`bc-card bc-card--${variant}`} role="img" aria-label={`Bon cadeau — ${subtitle}${recipient ? `, pour ${recipient}` : ''}`}>
+    <div className={`bc-card bc-card--${variant}`} role="img" aria-label={`Carte cadeau — ${subtitle}${recipient ? `, pour ${recipient}` : ''}`}>
       <div className="bc-card-court" aria-hidden="true" />
       <div className="bc-card-brand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -45,7 +45,7 @@ export default function VoucherCard({ variant = 'preview', subtitle = 'Cours de 
         <span><b>BENJAMIN LESPES</b><small>COACH PADEL TOULOUSE</small></span>
       </div>
       <div className="bc-card-main">
-        <div className="bc-card-title">Bon cadeau</div>
+        <div className="bc-card-title">Carte cadeau</div>
         <div className="bc-card-sub">{subtitle}</div>
         {recipient && <div className="bc-card-for">Pour {recipient}</div>}
         {message && <div className="bc-card-msg">« {message.length > 90 ? message.slice(0, 88) + '…' : message} »</div>}

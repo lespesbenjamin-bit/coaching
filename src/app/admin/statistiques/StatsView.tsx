@@ -2,7 +2,7 @@ import { euros } from '@/lib/dates';
 import { insights, fmtPct, VOUCHER_STEPS, BOOKING_STEPS, PRODUCT_LABEL, SOURCE_LABEL, CTA_LABEL, type Summary, type Funnels } from '@/lib/stats';
 import './stats.css';
 const SITE = 'https://www.coachpadeltoulouse.fr';
-export const TABS: [string, string][] = [['apercu', 'Vue d’ensemble'], ['bons', 'Bons cadeaux'], ['resa', 'Réservations'], ['sources', 'Sources & campagnes'], ['actions', 'Actions à mener']];
+export const TABS: [string, string][] = [['apercu', 'Vue d’ensemble'], ['bons', 'Cartes cadeaux'], ['resa', 'Réservations'], ['sources', 'Sources & campagnes'], ['actions', 'Actions à mener']];
 export const RANGES: [string, string][] = [['7', '7 jours'], ['30', '30 jours'], ['90', '90 jours'], ['noel', 'Depuis le jeu concours']];
 function Funnel({ labels, steps }: { labels: string[]; steps: number[] }) {
   const top = Math.max(steps[0], 1);
@@ -31,8 +31,8 @@ export default function StatsView({ S, F, P, range, tab, head }: { S: Summary; F
         <div className="st-kpis">
           <Kpi label="Visites" value={String(S.visits)} sub="vs période précédente" delta={dlt(S.visits, P?.visits)} />
           <Kpi label="Pages vues" value={String(S.pageviews)} delta={dlt(S.pageviews, P?.pageviews)} />
-          <Kpi label="Bons cadeaux vendus" value={String(V.paid_total)} sub={euros(V.revenue_cents)} />
-          <Kpi label="Visite → achat de bon" value={fmtPct(V.steps[5], V.steps[0])} sub={`${V.steps[0]} visites sur la page`} />
+          <Kpi label="Cartes cadeaux vendues" value={String(V.paid_total)} sub={euros(V.revenue_cents)} />
+          <Kpi label="Visite → achat de carte" value={fmtPct(V.steps[5], V.steps[0])} sub={`${V.steps[0]} visites sur la page`} />
           <Kpi label="Réservations créées" value={String(B.created_total)} sub={`${B.steps[0]} visites sur la page`} />
         </div>
         <div className="grid2"><div className="panel"><h3>Visites par jour</h3><Daily data={S.daily} /></div>
@@ -44,8 +44,8 @@ export default function StatsView({ S, F, P, range, tab, head }: { S: Summary; F
       </>}
 
       {tab === 'bons' && <>
-        <div className="st-kpis"><Kpi label="Bons vendus" value={String(V.paid_total)} sub={euros(V.revenue_cents)} /><Kpi label="Visite → achat" value={fmtPct(V.steps[5], V.steps[0])} /><Kpi label="Retours annulés depuis Stripe" value={String(V.cancelled)} /><Kpi label="Clics sur le règlement" value={String(V.rules_clicks)} /></div>
-        <div className="panel"><h3>Parcours d’achat d’un bon cadeau</h3><p className="muted">Nombre de visites qui atteignent chaque étape. Le détail « s’arrêtent ici » montre où vous perdez des clients.</p><Funnel labels={VOUCHER_STEPS} steps={V.steps} /></div>
+        <div className="st-kpis"><Kpi label="Cartes vendues" value={String(V.paid_total)} sub={euros(V.revenue_cents)} /><Kpi label="Visite → achat" value={fmtPct(V.steps[5], V.steps[0])} /><Kpi label="Retours annulés depuis Stripe" value={String(V.cancelled)} /><Kpi label="Clics sur le règlement" value={String(V.rules_clicks)} /></div>
+        <div className="panel"><h3>Parcours d’achat d’une carte cadeau</h3><p className="muted">Nombre de visites qui atteignent chaque étape. Le détail « s’arrêtent ici » montre où vous perdez des clients.</p><Funnel labels={VOUCHER_STEPS} steps={V.steps} /></div>
         <div className="panel" style={{ marginTop: 20 }}><h3>Par formule</h3><table><thead><tr><th>Formule</th><th className="n">Choisie</th><th className="n">Clic « Payer »</th><th className="n">Achetée</th><th className="n">Chiffre d’affaires</th></tr></thead><tbody>
           {V.by_product.map(x => <tr key={x.product}><td>{PRODUCT_LABEL[x.product] ?? x.product}</td><td className="n">{x.selected}</td><td className="n">{x.checkout}</td><td className="n">{x.paid}</td><td className="n">{euros(x.revenue_cents)}</td></tr>)}</tbody></table>
           <p className="muted">« Choisie » : formule sélectionnée par le visiteur (une formule déjà présélectionnée n’est comptée que si le visiteur la change).</p></div></>}
@@ -56,7 +56,7 @@ export default function StatsView({ S, F, P, range, tab, head }: { S: Summary; F
         <div className="panel" style={{ marginTop: 20 }}><h3>Par type de cours</h3><table><thead><tr><th>Cours</th><th className="n">Choisi</th><th className="n">Réservations créées</th></tr></thead><tbody>{B.by_type.map(x => <tr key={x.type}><td>{x.type}</td><td className="n">{x.selected}</td><td className="n">{x.created}</td></tr>)}</tbody></table></div></>}
 
       {tab === 'sources' && <>
-        <div className="panel"><h3>D’où viennent les visiteurs, et qui achète ?</h3><table><thead><tr><th>Source</th><th className="n">Visites</th><th className="n">Vues bons cadeaux</th><th className="n">Achats de bons</th><th className="n">Conversion bons</th><th className="n">Réservations</th></tr></thead><tbody>
+        <div className="panel"><h3>D’où viennent les visiteurs, et qui achète ?</h3><table><thead><tr><th>Source</th><th className="n">Visites</th><th className="n">Vues cartes cadeaux</th><th className="n">Achats de cartes</th><th className="n">Conversion cartes</th><th className="n">Réservations</th></tr></thead><tbody>
           {S.sources.map(x => <tr key={x.src}><td>{SOURCE_LABEL(x.src)}</td><td className="n">{x.visits}</td><td className="n">{x.voucher_visits}</td><td className="n">{x.paid}</td><td className="n">{fmtPct(x.paid, x.voucher_visits)}</td><td className="n">{x.booked}</td></tr>)}</tbody></table></div>
         {S.campaigns.length > 0 && <div className="panel" style={{ marginTop: 20 }}><h3>Campagnes (paramètre utm_campaign)</h3><table><tbody>{S.campaigns.map(c => <tr key={c.campaign}><td>{c.campaign}</td><td className="n">{c.visits}</td></tr>)}</tbody></table></div>}
         <div className="st-help" style={{ marginTop: 20 }}><b>Suivre chaque publication.</b> Ajoutez ces paramètres à vos liens pour savoir précisément ce qui marche :

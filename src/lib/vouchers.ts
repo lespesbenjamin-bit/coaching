@@ -32,7 +32,7 @@ function wrap(text: string, font: PDFFont, size: number, max: number) {
   if (cur) lines.push(cur); return lines;
 }
 
-/** Bon cadeau : carte paysage 842 × 420 pt (noir, vert citron, photo), polices DejaVu embarquées (accents corrects). */
+/** Carte cadeau : carte paysage 842 × 420 pt (noir, vert citron, photo), polices DejaVu embarquées (accents corrects). */
 export async function buildVoucherPdf(v: Voucher, origin: string): Promise<Uint8Array> {
   void origin;
   const pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit); const page = pdf.addPage([842, 420]);
@@ -48,7 +48,7 @@ export async function buildVoucherPdf(v: Voucher, origin: string): Promise<Uint8
 
   text('BENJAMIN LESPES', 32, 382, 15, bold); text('COACH PADEL TOULOUSE', 32, 365, 10, bold, volt);
   text('LE PLAISIR DE JOUER. LE PLAISIR DE PROGRESSER.', 32, 321, 9, reg, grey);
-  text('Bon cadeau.', 30, 263, 48, bold);
+  text('Carte cadeau.', 30, 263, 48, bold);
   text(v.label, 32, 224, fit(v.label, bold, 26, 474), bold, volt);
 
   const who = v.recipient_name || v.buyer_name;
@@ -74,7 +74,7 @@ export async function buildVoucherPdf(v: Voucher, origin: string): Promise<Uint8
 export function emailConfigured() { return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM); }
 const esc = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 
-/** Envoie le bon (PDF) à l'acheteur. Marque email_sent_at ; sans effet si déjà envoyé. */
+/** Envoie la carte (PDF) à l'acheteur. Marque email_sent_at ; sans effet si déjà envoyé. */
 export type EmailStatus = 'sent' | 'already' | 'not_configured' | 'failed';
 export async function sendVoucherEmail(v: Voucher, origin: string, force = false): Promise<EmailStatus> { return (await sendVoucherEmailDetailed(v, origin, force)).status; }
 /** Comme sendVoucherEmail, avec la raison de l'échec (message du service d'envoi, sans donnée personnelle) : journalisée côté serveur et affichée à l'administrateur. */
@@ -91,7 +91,7 @@ export async function sendVoucherEmailDetailed(v: Voucher, origin: string, force
     }, { idempotencyKey: `voucher:${v.id}${force ? ':' + Date.now() : ''}` });
     if (error) throw new Error(error.message);
     await serviceClient().from('gift_vouchers').update({ email_sent_at: new Date().toISOString() }).eq('id', v.id);
-    if (process.env.ADMIN_NOTIFY_EMAIL && !force) await resend.emails.send({ from: process.env.EMAIL_FROM!, to: process.env.ADMIN_NOTIFY_EMAIL, subject: `Bon cadeau vendu : ${v.label}`,
+    if (process.env.ADMIN_NOTIFY_EMAIL && !force) await resend.emails.send({ from: process.env.EMAIL_FROM!, to: process.env.ADMIN_NOTIFY_EMAIL, subject: `Carte cadeau vendue : ${v.label}`,
       html: `<p>${esc(v.buyer_name)} (${esc(v.buyer_email)}) vient d'acheter <b>${esc(v.label)}</b> (${euros(v.amount_cents)}).</p><p>Suivi : /admin/bons-cadeaux</p>` }).catch(() => undefined);
     return { status: 'sent' };
   } catch (e) { const reason = e instanceof Error ? e.message.slice(0, 200) : 'erreur inconnue'; console.error('voucher email failed:', reason); return { status: 'failed', reason }; }

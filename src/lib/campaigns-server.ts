@@ -14,7 +14,7 @@ export async function productPrice(code: string | null) {
   return data?.price_cents ?? null;
 }
 
-/** Formules de bons cadeaux actives (prix = ceux facturés à l'achat) ; le badge promo n'apparaît que pendant sa période. */
+/** Formules de cartes cadeaux actives (prix = ceux facturés à l'achat) ; le badge promo n'apparaît que pendant sa période. */
 export async function activeFormulas(): Promise<Formula[]> {
   const { data } = await serviceClient().from('voucher_products').select('*').eq('active', true).order('sort');
   const today = parisToday();

@@ -14,7 +14,7 @@ export async function loadTickets(contestId: string): Promise<TicketFull[]> {
   }
   return out;
 }
-/** Participants = personnes distinctes (adresse e-mail normalisée), achats cumulés. Le montant compte chaque bon une seule fois. */
+/** Participants = personnes distinctes (adresse e-mail normalisée), achats cumulés. Le montant compte chaque carte une seule fois. */
 export function aggregate(tickets: TicketFull[]): Participant[] {
   const m = new Map<string, Participant & { v: Set<string> }>();
   for (const t of tickets) {

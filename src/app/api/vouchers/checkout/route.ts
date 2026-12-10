@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   try {
     const s = await getStripe().checkout.sessions.create({
       mode: 'payment', customer_email: p.data.buyer_email, locale: 'fr', client_reference_id: id, metadata: { voucher_id: id },
-      line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: v!.amount_cents, product_data: { name: `Bon cadeau — ${v!.label}` } } }],
+      line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: v!.amount_cents, product_data: { name: `Carte cadeau — ${v!.label}` } } }],
       success_url: `${origin}/bon-cadeau/merci?s={CHECKOUT_SESSION_ID}`, cancel_url: `${origin}/bon-cadeau?annule=1`,
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
     }, { idempotencyKey: `voucher-checkout:${id}` });
