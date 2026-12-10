@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
   const gm = new Map<string, any[]>(); for (const m of (mships ?? []) as any[]) gm.set(m.customer_id, [...(gm.get(m.customer_id) ?? []), m]);
   const balOf = new Map(((bal ?? []) as any[]).map(b => [b.customer_id, b]));
   const list = ((customers ?? []) as any[]).filter(c =>
-    (!q || `${c.first_name} ${c.last_name} ${c.email}`.toLowerCase().includes(q)) &&
+    (!q || `${c.first_name} ${c.last_name} ${c.email ?? ''}`.toLowerCase().includes(q)) &&
     (!sp.niveau || (c.level ?? '').toLowerCase() === sp.niveau.toLowerCase()) &&
     (!sp.groupe || (gm.get(c.id) ?? []).some(m => m.group_id === sp.groupe)));
   const levels = [...new Set(((customers ?? []) as any[]).map(c => c.level).filter(Boolean))].sort();
@@ -44,7 +44,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
         <section>
           {list.length === 0 ? <div className="panel empty">Aucun joueur ne correspond.</div> : <div className="panel scroll"><table><thead><tr><th>Joueur</th><th>Niveau</th><th>Groupes</th><th>Crédits</th><th>Compte</th><th /></tr></thead><tbody>
             {list.map(c => { const b = balOf.get(c.id) as any; return (
-              <tr key={c.id}><td><b>{c.last_name} {c.first_name}</b><br /><span className="muted">{c.email}</span></td><td>{c.level ?? '—'}</td>
+              <tr key={c.id}><td><b>{c.last_name} {c.first_name}</b><br /><span className="muted">{c.email || 'Sans e-mail'}</span></td><td>{c.level ?? '—'}</td>
                 <td>{(gm.get(c.id) ?? []).map(m => m.groups?.name).join(', ') || '—'}</td>
                 <td>{b ? `${b.available} dispo / ${b.reserved} rés.` : '—'}</td>
                 <td>{c.user_id ? <span className="badge confirmed">Oui</span> : <span className="muted">Non</span>}</td>
@@ -59,8 +59,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ q
         <aside><form action={createCustomer} className="form panel" style={{ padding: 16 }}>
           <h3 className="full">Nouveau joueur</h3>
           <label>Prénom<input name="first" required /></label><label>Nom<input name="last" required /></label>
-          <label className="full">E-mail<input name="email" type="email" required /></label>
-          <label>Téléphone<input name="phone" required /></label><label>Niveau<input name="level" placeholder="P100" /></label>
+          <label className="full">E-mail (facultatif)<input name="email" type="email" /></label>
+          <label>Téléphone (facultatif)<input name="phone" /></label><label>Niveau<input name="level" placeholder="P100" /></label>
           <button className="btn full">Créer la fiche</button>
           <p className="muted full">Une fiche existante avec le même e-mail est ouverte, jamais fusionnée sur le nom.</p>
         </form></aside>

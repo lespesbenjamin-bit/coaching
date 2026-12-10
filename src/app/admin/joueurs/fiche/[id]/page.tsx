@@ -37,7 +37,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       <AdminNav current="joueurs" />
       <p className="muted"><a href="/admin/joueurs">← Joueurs</a></p>
       <h1 style={{ fontSize: 30, margin: '6px 0 4px' }}>{c.first_name} {c.last_name}</h1>
-      <p className="muted"><a href={`mailto:${c.email}`}>{c.email}</a> · <a href={`tel:${c.phone}`}>{c.phone}</a> · Niveau {c.level ?? '—'} · {c.user_id ? <><span className="badge confirmed">Compte lié</span> <a href={`/admin/joueurs/${c.user_id}`}>suivi, objectifs, comptes rendus</a></> : 'Sans compte'}</p>
+      <p className="muted">{c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : 'Sans e-mail'} · {c.phone ? <a href={`tel:${c.phone}`}>{c.phone}</a> : 'Sans téléphone'} · Niveau {c.level ?? '—'} · {c.user_id ? <><span className="badge confirmed">Compte lié</span> <a href={`/admin/joueurs/${c.user_id}`}>suivi, objectifs, comptes rendus</a></> : 'Sans compte'}</p>
       <Flash ok={sp.ok} err={sp.err} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, margin: '14px 0 22px' }}>
         {[['Disponibles', b.available], ['Réservés', b.reserved], ['Consommés', b.consumed], ['Expirés', b.expired]].map(([l, n]) => <div className="panel" key={l as string} style={{ padding: 14 }}><div style={{ fontSize: 30, fontWeight: 900 }}>{n}</div><div className="muted">{l}</div></div>)}

@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ v
             {pending.map(b => (
               <tr key={b.id}>
                 <td><b>{b.sessions.course_types.label}</b><br /><span className="cap">{formatDay(b.sessions.starts_at)}</span> · {formatTime(b.sessions.starts_at)}<br />{b.participants} pers. · {euros(b.price_total_cents)}</td>
-                <td>{b.customers.first_name} {b.customers.last_name}<br /><a href={`mailto:${b.customers.email}`}>{b.customers.email}</a><br /><a href={`tel:${b.customers.phone}`}>{b.customers.phone}</a>{b.customers.level && <><br />Niveau : {b.customers.level}</>}{b.comment && <><br /><i>« {b.comment} »</i></>}</td>
+                <td>{b.customers.first_name} {b.customers.last_name}<br />{b.customers.email && <><a href={`mailto:${b.customers.email}`}>{b.customers.email}</a><br /></>}{b.customers.phone && <a href={`tel:${b.customers.phone}`}>{b.customers.phone}</a>}{b.customers.level && <><br />Niveau : {b.customers.level}</>}{b.comment && <><br /><i>« {b.comment} »</i></>}</td>
                 <td><NoteField id={b.id} initial={b.admin_note ?? ''} /></td>
                 <td><BookingButtons id={b.id} status={b.status} /></td>
               </tr>))}
