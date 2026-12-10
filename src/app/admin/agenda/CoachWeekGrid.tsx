@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { dayKey } from '@/lib/dates';
 import type { CalEvent } from '@/components/WeekGrid';
 
-export type CoachEvent = CalEvent & { source?: 'bookmycoach'; kind?: string; taken?: number; capacity?: number; pending?: number };
+export type CoachEvent = CalEvent & { source?: 'bookmycoach'|'history'; kind?: string; taken?: number; capacity?: number; pending?: number };
 const HOUR = 56;
 const DAYS = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 const add = (day:string,n:number) => {const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
@@ -33,9 +33,9 @@ export default function CoachWeekGrid({weekStart,events,onEvent,onEmpty}:{weekSt
       const clusters: typeof list[]=[];let end=-1;
       for(const row of list){if(!clusters.length||row.start>=end){clusters.push([]);end=-1;}clusters[clusters.length-1].push(row);end=Math.max(end,row.end);}
       return <div key={d} className={'coach-day-col'+(d===today?' is-today':'')+(d===selected?' selected-day':'')} style={{height:hours.length*HOUR,backgroundSize:'100% '+HOUR+'px'}} onClick={ev=>{if(ev.target!==ev.currentTarget)return;const m=Math.max(first*60,Math.min(last*60-15,Math.floor(((ev.clientY-ev.currentTarget.getBoundingClientRect().top)/HOUR*60+first*60)/15)*15));onEmpty(d,clock(m));}}>
-       {clusters.flatMap(cluster=>{const laneEnds:number[]=[];const placed=cluster.map(r=>{let lane=laneEnds.findIndex(e=>e<=r.start);if(lane<0)lane=laneEnds.length;laneEnds[lane]=r.end;return {...r,lane};});return placed.map(({e,start,end,lane})=><button type="button" key={e.id} className={'coach-event '+(e.source==='bookmycoach'?'external':e.tone)+((end-start)<45?' compact':'')} style={{top:(start-first*60)/60*HOUR+2,height:Math.max(14,(end-start)/60*HOUR-4),left:`calc(${lane/laneEnds.length*100}% + 3px)`,width:`calc(${100/laneEnds.length}% - 6px)`}} onClick={()=>onEvent(e)} aria-label={clock(start)+'–'+clock(end)+' '+e.title+' '+(e.source==='bookmycoach'?'BookMyCoach':status[e.tone])} title={clock(start)+'–'+clock(end)+' · '+e.title+' · '+(e.source==='bookmycoach'?'BookMyCoach':status[e.tone])+(e.sub?' · '+e.sub:'')}>
+       {clusters.flatMap(cluster=>{const laneEnds:number[]=[];const placed=cluster.map(r=>{let lane=laneEnds.findIndex(e=>e<=r.start);if(lane<0)lane=laneEnds.length;laneEnds[lane]=r.end;return {...r,lane};});return placed.map(({e,start,end,lane})=><button type="button" key={e.id} className={'coach-event '+(e.source==='history'?'history':e.source==='bookmycoach'?'external':e.tone)+((end-start)<45?' compact':'')} style={{top:(start-first*60)/60*HOUR+2,height:Math.max(14,(end-start)/60*HOUR-4),left:`calc(${lane/laneEnds.length*100}% + 3px)`,width:`calc(${100/laneEnds.length}% - 6px)`}} onClick={()=>onEvent(e)} aria-label={clock(start)+'–'+clock(end)+' '+e.title+' '+(e.source==='history'?'Historique réalisé':e.source==='bookmycoach'?'BookMyCoach':status[e.tone])} title={clock(start)+'–'+clock(end)+' · '+e.title+' · '+(e.source==='history'?'Historique réalisé':e.source==='bookmycoach'?'BookMyCoach':status[e.tone])+(e.sub?' · '+e.sub:'')}>
         <span className="coach-event-time">{clock(start)}–{clock(end)}</span><strong>{e.title}</strong>
-        <span className="coach-event-detail">{e.pending?e.pending+' à valider · ':''}{e.taken!==undefined?e.taken+'/'+e.capacity+' inscrits':e.sub||(e.source==='bookmycoach'?'BookMyCoach':status[e.tone])}</span>
+        <span className="coach-event-detail">{e.pending?e.pending+' à valider · ':''}{e.taken!==undefined?e.taken+'/'+e.capacity+' inscrits':e.sub||(e.source==='history'?'Historique réalisé':e.source==='bookmycoach'?'BookMyCoach':status[e.tone])}</span>
         {e.capacity&&e.taken!==undefined&&<span className="coach-event-progress"><i style={{width:Math.min(100,e.taken/e.capacity*100)+'%'}}/></span>}
        </button>);})}
       </div>;

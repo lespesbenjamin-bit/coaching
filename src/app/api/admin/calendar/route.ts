@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAdminUser } from '@/lib/auth';
+import { historicalCourses } from '@/lib/finance-history-calendar';
+import type { FinanceEntry } from '@/lib/finance';
 import { readBookMyCoach } from '@/lib/bookmycoach';
 import { serviceClient } from '@/lib/supabase/admin';
 
@@ -24,5 +26,8 @@ export async function GET(req: Request) {
     taken: (s.bookings ?? []).filter((x: any) => ['pending', 'confirmed'].includes(x.status)).reduce((n: number, x: any) => n + x.participants, 0),
     pending: (s.bookings ?? []).filter((x: any) => x.status === 'pending').length,
   }));
-  return NextResponse.json({ sessions, bookmycoach: await externalPromise, unavailabilities: (ex ?? []).map((e: any) => ({ id: e.id, startsAt: e.starts_at, endsAt: e.ends_at, reason: e.reason })) });
+  const ext=await externalPromise;
+  const history=await supa.from('finance_entries').select('*').gte('activity_date',from).lte('activity_date',to).eq('status','acquis').eq('category','coaching').limit(1000);
+  const historical=historicalCourses((history.data??[]) as FinanceEntry[],new Date().toISOString()).filter(h=>![...sessions,...ext.events].some(e=>e.startsAt<h.endsAt&&e.endsAt>h.startsAt));
+  return NextResponse.json({ sessions, bookmycoach: ext, historical, historyUnavailable:!!history.error||((history.data?.length??0)>=1000), unavailabilities: (ex ?? []).map((e: any) => ({ id: e.id, startsAt: e.starts_at, endsAt: e.ends_at, reason: e.reason })) });
 }
