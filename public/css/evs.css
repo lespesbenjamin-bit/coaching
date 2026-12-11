@@ -38,6 +38,10 @@
 /* Visuel photographique : panneau net, collé au bord droit du podium (la photo est sombre : pas de fondu vers le beige) */
 .evs-visual{position:relative;min-width:0;width:100%}
 .evs-img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 22%}
+/* Visuel affiche (portrait, fond sombre) : affiché en entier, jamais rogné ; le panneau prend un peu plus de place */
+.evs-podium:has(.evs-visual--poster){grid-template-columns:54fr 46fr}
+.evs-visual--poster{background:#0b0d0c}
+.evs-visual--poster .evs-img{object-fit:contain;object-position:50% 50%}
 .evs[data-anim] .evs-copy,.evs[data-anim] .evs-visual{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
 .evs[data-anim] .evs-visual{transition-delay:.1s}
 .evs[data-anim].is-in .evs-copy,.evs[data-anim].is-in .evs-visual{opacity:1;transform:none}
@@ -47,6 +51,8 @@
   .evs-podium{grid-template-columns:1fr;min-height:0}
   .evs-visual{order:-1;aspect-ratio:1.2}
   .evs-img{object-position:50% 30%}
+  .evs-podium:has(.evs-visual--poster){grid-template-columns:1fr}
+  .evs-visual--poster{aspect-ratio:4/5}
   .evs-copy{padding:26px 24px 28px;align-items:flex-start}
   .evs .evs-formulas{max-width:none}
 }

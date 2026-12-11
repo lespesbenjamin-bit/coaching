@@ -43,7 +43,7 @@ export default function Hero({ products, initial, media, eyebrow, contest, month
             <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.shield} /></svg>Paiement sécurisé par Stripe</li>
           </ul>
         </div>
-        {media && <div className="evs-visual"><img className="evs-img" src={media} alt="" width={936} height={910} decoding="async" fetchPriority="high" /></div>}
+        {media && (() => { const poster = /\/img\/carte-cadeau-/.test(media); return <div className={`evs-visual${poster ? ' evs-visual--poster' : ''}`}><img className="evs-img" src={media} alt="" width={poster ? 1080 : 936} height={poster ? 1350 : 910} decoding="async" fetchPriority="high" /></div>; })()}
       </div>
     </section>
   );

@@ -15,9 +15,9 @@ export const metadata: Metadata = {
   alternates: { canonical: '/bon-cadeau' },
   openGraph: {
     title: 'Offrez du padel — carte cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', type: 'website', url: '/bon-cadeau', siteName: 'Coach Padel Toulouse', locale: 'fr_FR',
-    images: [{ url: '/og-bon-cadeau.jpg', width: 1200, height: 630, alt: 'Offre de Noël 2026 : carte cadeau de 5 cours individuels avec Benjamin Lespes, 200 €' }],
+    images: [{ url: '/og-carte-cadeau.jpg', width: 1200, height: 630, alt: 'Carte cadeau Coach Padel Toulouse : 1, 3 ou 5 séances de coaching individuel avec Benjamin Lespes, à 45, 135 ou 200 €' }],
   },
-  twitter: { card: 'summary_large_image', title: 'Offrez du padel — carte cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', images: ['/og-bon-cadeau.jpg'] },
+  twitter: { card: 'summary_large_image', title: 'Offrez du padel — carte cadeau', description: 'Un ou plusieurs cours de padel avec Benjamin Lespes, à offrir en PDF.', images: ['/og-carte-cadeau.jpg'] },
 };
 
 const parisToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
