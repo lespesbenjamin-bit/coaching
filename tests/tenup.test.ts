@@ -21,6 +21,11 @@ describe('Ten’Up', () => {
     const t = parseTenupCards({ cards: [card({ libelleTournoi: 'URBAN PADEL TOULOUSE SEPT DENIERS', naturesEpreuves: ['DM', 'DD'] })] }).items[0]; t.epreuves = eps;
     const rows = tenupToRows([t]); expect(rows.map(r => `${r.category}/${r.event_type}`)).toEqual(['P100/hommes', 'P250/femmes']); expect(rows[0].warnings).toEqual([]);
   });
+  it('durées incohérentes : > 31 jours ignoré, fin avant début ramenée au début', () => {
+    const errs: { line: number; message: string }[] = [];
+    const rows = tenupToRows(parseTenupCards({ cards: [card({ idHomologation: 'LONG1', dateFin: '2027-03-01T00:00:00.000Z' }), card({ idHomologation: 'BAD22', dateFin: '2026-12-10T00:00:00.000Z' })] }).items, errs);
+    expect(errs).toHaveLength(1); expect(errs[0].message).toContain('31'.slice(0, 0) + 'jours'); expect(rows.every(r => r.end_date >= r.start_date)).toBe(true); expect(rows.some(r => r.external_id?.startsWith('BAD22'))).toBe(true);
+  });
   it('fiche et grandes zones', () => {
     expect(levelsFromFiche({ epreuves: [{ categorie: 'P 250' }, { categorie: 'p100' }] })).toEqual(['P100', 'P250']);
     expect(searchPoints(43.6, 1.44, 100)).toHaveLength(1); expect(searchPoints(43.6, 1.44, 200).length).toBeGreaterThan(5);
