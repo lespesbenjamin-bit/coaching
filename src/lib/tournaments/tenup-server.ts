@@ -1,5 +1,5 @@
 import 'server-only';
-import { parseTenupCards, searchPoints, tenupSearchBody, tenupToRows, type TenupQuery, type TenupTournament } from './tenup';
+import { epreuvesFromFiche, parseTenupCards, searchPoints, tenupSearchBody, tenupToRows, type TenupQuery, type TenupTournament } from './tenup';
 import type { SourceResult } from './sources';
 
 /**
@@ -25,6 +25,12 @@ async function call(body: unknown): Promise<unknown> {
   return r.json();
 }
 
+async function get(url: string): Promise<unknown> {
+  const r = await fetch(url, { method: 'GET', headers: HEADERS, cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error(`Ten'Up a répondu ${r.status}`);
+  return r.json();
+}
+
 export async function fetchTenup(): Promise<SourceResult> {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date());
   const end = new Date(`${today}T00:00:00Z`); end.setUTCMonth(end.getUTCMonth() + MONTHS);
@@ -37,6 +43,11 @@ export async function fetchTenup(): Promise<SourceResult> {
       if (!page.items.length || from + PAGE >= page.total) break;
     }
   }
+  const list = [...byId.values()].filter(t => t.start >= today);
+  // Fiche détaillée de chaque tournoi (épreuves réelles) : 6 en parallèle, budget de temps ; sans fiche, repli sur le libellé.
+  const t0 = Date.now(); let next = 0;
+  const worker = async () => { while (next < list.length && Date.now() - t0 < 38000) { const t = list[next++]; try { const eps = epreuvesFromFiche(await get(`${API}/${encodeURIComponent(t.id)}/fiche-tournoi`)); if (eps.length) t.epreuves = eps; } catch { /* repli libellé */ } } };
+  await Promise.all(Array.from({ length: 6 }, worker));
   const errors: { line: number; message: string }[] = [];
-  return { rows: tenupToRows([...byId.values()].filter(t => t.start >= today), errors), errors };
+  return { rows: tenupToRows(list, errors), errors };
 }

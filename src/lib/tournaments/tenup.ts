@@ -6,7 +6,8 @@ import type { ImportRow } from './csv';
  * Ce fichier ne fait AUCUN appel réseau (voir tenup-server.ts). Seule la recherche publique, sans compte, est utilisée.
  */
 export type Nature = 'DM' | 'DD' | 'DX';
-export type TenupTournament = { id: string; name: string; club: string; city: string; start: string; end: string; natures: Nature[]; levels: string[]; online: boolean; url: string };
+export type TenupTournament = { id: string; name: string; club: string; city: string; start: string; end: string; natures: Nature[]; levels: string[]; online: boolean; url: string; epreuves?: Epreuve[] };
+export type Epreuve = { level: string; nature: Nature | null };
 export type TenupQuery = { lat: number; lng: number; radius_km: number; from: string; to: string };
 
 const LEVEL_ORDER = ['P25', 'P50', 'P100', 'P250', 'P500', 'P1000', 'P1500', 'P2000', 'P3000'];
@@ -46,6 +47,16 @@ export function levelsFromFiche(data: unknown): string[] {
   const d = (data ?? {}) as { epreuves?: Record<string, unknown>[] };
   return sortLevels((d.epreuves ?? []).map(e => str(e.categorie).replace(/\s+/g, '').toUpperCase()));
 }
+/** Épreuves de la fiche détaillée : catégorie + nature (DM/DD/DX) quand une valeur de l'épreuve la donne clairement. */
+export function epreuvesFromFiche(data: unknown): Epreuve[] {
+  const d = (data ?? {}) as { epreuves?: Record<string, unknown>[] }; const out: Epreuve[] = []; const seen = new Set<string>();
+  for (const e of d.epreuves ?? []) {
+    const level = str(e.categorie).replace(/\s+/g, '').toUpperCase(); if (!LEVEL_ORDER.includes(level)) continue;
+    const found = Object.values(e).flatMap(v => (typeof v === 'string' ? [v.trim().toUpperCase()] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(x => x.trim().toUpperCase()) : [])).filter((v): v is Nature => v === 'DM' || v === 'DD' || v === 'DX');
+    const nature = found.length === 1 ? found[0] : null; const k = `${level}:${nature}`; if (!seen.has(k)) { seen.add(k); out.push({ level, nature }); }
+  }
+  return out;
+}
 
 /** Ten'Up limite le rayon : grande zone = cercle central + couronne de points. */
 export function searchPoints(lat: number, lng: number, radius: number) {
@@ -64,10 +75,13 @@ export function tenupToRows(items: TenupTournament[], errors: { line: number; me
   const rows: ImportRow[] = []; let line = 0;
   for (const t of items) {
     line++;
-    if (!t.levels.length) { errors.push({ line, message: `« ${t.name} » (${t.id}) : catégorie FFT introuvable dans le libellé, ignoré.` }); continue; }
-    const natures: (Nature | null)[] = t.natures.length ? t.natures : [null];
-    for (const lvl of t.levels) for (const nat of natures) {
-      const warnings: string[] = []; if (t.levels.length > 1 && t.natures.length > 1) warnings.push('Combinaison catégorie/nature déduite du libellé : à vérifier.');
+    // Priorité à la fiche détaillée (épreuves réelles) ; sinon libellé.
+    const eps: Epreuve[] = t.epreuves?.length ? t.epreuves : t.levels.flatMap(level => (t.natures.length ? t.natures : [null]).map(nature => ({ level, nature })));
+    if (!eps.length) { errors.push({ line, message: `« ${t.name} » (${t.id}) : catégorie FFT introuvable, ignoré.` }); continue; }
+    const fromLabel = !t.epreuves?.length;
+    for (const { level: lvl, nature: n } of eps) {
+      const nat = n ?? (t.natures.length === 1 ? t.natures[0] : null); const warnings: string[] = [];
+      if (fromLabel && t.levels.length > 1 && t.natures.length > 1) warnings.push('Combinaison catégorie/nature déduite du libellé : à vérifier.');
       if (!nat) warnings.push('Type d’épreuve non fourni par Ten’Up : « mixte » par défaut, à vérifier.');
       rows.push({ line, external_id: `${t.id}:${lvl}:${nat ?? 'NA'}`, name: t.name, category: lvl, event_type: nat ? TYPE_OF[nat] : 'mixte', age_category: null, club_name: t.club || null, city: t.city || null, postal_code: null,
         start_date: t.start, end_date: t.end, start_time: null, registration_deadline: null, registration_url: t.online ? t.url : null, registration_status: 'unknown', entry_fee: null, number_of_pairs: null, description: null, source_url: t.url, warnings });

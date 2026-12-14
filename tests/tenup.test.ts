@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { levelsFromFiche, parseTenupCards, searchPoints, tenupToRows } from '@/lib/tournaments/tenup';
+import { epreuvesFromFiche, levelsFromFiche, parseTenupCards, searchPoints, tenupToRows } from '@/lib/tournaments/tenup';
 
 const card = (o: object = {}) => ({ idHomologation: '2026123456', libelleTournoi: 'Open de Noël P250 et P100', club: { libelle: 'Club Exemple' }, ville: 'Toulouse', dateDebut: '2026-12-20T00:00:00.000Z', dateFin: '2026-12-20T00:00:00.000Z', naturesEpreuves: ['DM'], inscriptionEnLigne: true, ...o });
 describe('Ten’Up', () => {
@@ -14,6 +14,12 @@ describe('Ten’Up', () => {
   it('ignore sans inventer un tournoi sans catégorie lisible ; avertit sur les combinaisons ambiguës', () => {
     const errs: { line: number; message: string }[] = []; const rows = tenupToRows(parseTenupCards({ cards: [card({ libelleTournoi: 'Tournoi du club' }), card({ idHomologation: 'ABC123', naturesEpreuves: ['DM', 'DD'] })] }).items, errs);
     expect(errs).toHaveLength(1); expect(rows).toHaveLength(4); expect(rows[0].warnings[0]).toContain('à vérifier');
+  });
+  it('épreuves de la fiche : un tournoi sans catégorie dans le nom est conservé', () => {
+    const eps = epreuvesFromFiche({ epreuves: [{ categorie: 'P100', natureEpreuve: 'DM' }, { categorie: 'P 250', naturesEpreuves: ['DD'] }, { categorie: 'P100', natureEpreuve: 'DM' }, { categorie: 'JUNIOR' }] });
+    expect(eps).toEqual([{ level: 'P100', nature: 'DM' }, { level: 'P250', nature: 'DD' }]);
+    const t = parseTenupCards({ cards: [card({ libelleTournoi: 'URBAN PADEL TOULOUSE SEPT DENIERS', naturesEpreuves: ['DM', 'DD'] })] }).items[0]; t.epreuves = eps;
+    const rows = tenupToRows([t]); expect(rows.map(r => `${r.category}/${r.event_type}`)).toEqual(['P100/hommes', 'P250/femmes']); expect(rows[0].warnings).toEqual([]);
   });
   it('fiche et grandes zones', () => {
     expect(levelsFromFiche({ epreuves: [{ categorie: 'P 250' }, { categorie: 'p100' }] })).toEqual(['P100', 'P250']);
