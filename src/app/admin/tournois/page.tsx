@@ -8,6 +8,7 @@ import { setPublished, bulkPublish, deleteTournament, runSync } from './actions'
 import type { Club, StoredTournament } from '@/lib/tournaments/types';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 export const metadata = { title: 'Tournois — administration', robots: { index: false, follow: false } };
 const frDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -33,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
         <a className="btn" href="/admin/tournois/nouveau">Ajouter un tournoi</a><a className="btn ghost" href="/admin/tournois/import">Importer un CSV</a><a className="btn ghost" href="/admin/tournois/clubs">Clubs</a><a className="btn ghost" href="/admin/tournois/journal">Journal des synchronisations</a>
         <form action={runSync}><button className="btn ghost">Lancer une synchronisation</button></form>
       </div>
-      <p className="muted" style={{ marginBottom: 12, fontSize: 13 }}>Dernière synchronisation : {log ? `${new Date(log.started_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })} · ${log.source} · ${log.status}` : 'aucune'}. Aucune source automatique n’est activée tant qu’aucune API ou autorisation de réutilisation n’est disponible : l’import CSV et la saisie manuelle fonctionnent immédiatement.</p>
+      <p className="muted" style={{ marginBottom: 12, fontSize: 13 }}>Dernière synchronisation : {log ? `${new Date(log.started_at).toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })} · ${log.source} · ${log.status}` : 'aucune'}. La source FFT / Ten’Up est désactivée tant que la variable FFT_TENUP_ENABLED=1 n’est pas définie dans Vercel ; les tournois qu’elle crée arrivent en brouillon, à vérifier avant publication. L’import CSV et la saisie manuelle fonctionnent toujours.</p>
       <div className="row-actions" style={{ marginBottom: 12 }}>{tab('avenir', 'À venir')}{tab('brouillons', 'Brouillons')}{tab('passes', 'Passés')}{tab('tous', 'Tous')}
         <form method="get" style={{ display: 'flex', gap: 6 }}><input type="hidden" name="vue" value={vue} /><input name="q" defaultValue={sp.q ?? ''} placeholder="Rechercher (nom, club, ville)" /><button className="btn ghost">Chercher</button></form>
         <form action={bulkPublish}><input type="hidden" name="to" value="on" /><ConfirmButton className="btn ghost" message="Publier tous les tournois à venir actuellement en brouillon (hors annulés) ?">Tout publier (à venir)</ConfirmButton></form>

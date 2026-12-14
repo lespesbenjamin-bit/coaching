@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ImportPlan } from './import-plan';
 import { clubKey } from './import-plan';
+import { geocodeAddress } from './geo';
 
 export type ApplyResult = { created: number; updated: number; cancelled: number; skipped: number; errors: string[] };
 const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -16,8 +17,11 @@ export async function applyPlan(svc: SupabaseClient, plan: ImportPlan, ctx: { so
   const now = new Date().toISOString();
   try {
     const clubIds = new Map<string, string>();                                        // clubKey -> id
+    let geocoded = 0;
     for (const c of plan.newClubs) {
-      const { data, error } = await svc.from('tournoi_clubs').insert({ name: c.name, city: c.city, postal_code: c.postal_code, department: c.postal_code ? c.postal_code.slice(0, 2) : null }).select('id').single();
+      // Position approximative (centre de la commune) pour que le club apparaisse sur la carte ; à affiner dans « Clubs ». 40 recherches max par import.
+      const pos = c.city && geocoded < 40 ? (geocoded++, await geocodeAddress(`${c.postal_code ?? ''} ${c.city}`.trim())) : null;
+      const { data, error } = await svc.from('tournoi_clubs').insert({ name: c.name, city: c.city, postal_code: c.postal_code, department: c.postal_code ? c.postal_code.slice(0, 2) : null, latitude: pos?.lat ?? null, longitude: pos?.lon ?? null }).select('id').single();
       if (error) { res.errors.push(`Club « ${c.name} » : ${error.message}`); continue; }
       clubIds.set(clubKey(c.name, c.city), data.id);
     }
