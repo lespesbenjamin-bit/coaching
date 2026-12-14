@@ -93,3 +93,18 @@ export function tenupToRows(items: TenupTournament[], errors: { line: number; me
   }
   return rows;
 }
+
+/** Relevé des noms de champs (et d'un exemple court) d'une réponse Ten'Up : sert à repérer où se trouvent prix, heure, paires, date limite. Aucune donnée personnelle. */
+export function describeKeys(label: string, o: unknown, depth = 0): string[] {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return [];
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+    const name = `${label}.${k}`;
+    if (v === null || v === undefined) out.push(`${name}=null`);
+    else if (typeof v === 'string') out.push(`${name}="${v.slice(0, 40)}"`);
+    else if (typeof v === 'number' || typeof v === 'boolean') out.push(`${name}=${v}`);
+    else if (Array.isArray(v)) { out.push(`${name}=[${v.length}]`); if (depth < 2 && v[0] && typeof v[0] === 'object') out.push(...describeKeys(`${name}[0]`, v[0], depth + 1)); else if (v[0] !== undefined) out.push(`${name}[0]=${JSON.stringify(v[0]).slice(0, 40)}`); }
+    else if (depth < 2) out.push(...describeKeys(name, v, depth + 1));
+  }
+  return out;
+}
