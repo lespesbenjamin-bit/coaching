@@ -23,36 +23,36 @@ export async function saveTournament(fd: FormData) {
   if (!p.success) return go(back, undefined, p.error.issues[0]?.message ?? 'Champs invalides');
   const now = new Date().toISOString(); const v = { ...p.data, end_date: p.data.end_date ?? p.data.start_date };
   if (!id) {
-    const { data, error } = await svc.from('tournament_events').insert({ ...v, source: 'manual', last_synced_at: null }).select('id').single();
+    const { data, error } = await svc.from('tournoi_events').insert({ ...v, source: 'manual', last_synced_at: null }).select('id').single();
     if (error) return go(back, undefined, 'Création impossible (migration 022 appliquée ?).');
     done(); return go(`${to}/${data.id}`, 'Tournoi créé.');
   }
   if (!uuid.test(id)) return go(to, undefined, 'Tournoi introuvable.');
-  const { data: cur } = await svc.from('tournament_events').select('*').eq('id', id).single();
+  const { data: cur } = await svc.from('tournoi_events').select('*').eq('id', id).single();
   if (!cur) return go(to, undefined, 'Tournoi introuvable.');
   const ex = cur as StoredTournament;
   // Une correction faite à la main sur un tournoi importé est mémorisée : les imports suivants ne l'écraseront pas.
   const patch: Record<string, unknown> = { ...v, updated_at: now };
   if (ex.source !== 'manual') patch.manual_fields = manualDiff(ex as never, v as never).manual_fields;
-  const { error } = await svc.from('tournament_events').update(patch).eq('id', id);
+  const { error } = await svc.from('tournoi_events').update(patch).eq('id', id);
   if (error) return go(back, undefined, 'Enregistrement impossible.');
   done(); go(back, 'Enregistré.');
 }
 
 export async function setPublished(fd: FormData) {
   const svc = await guard(); const id = String(fd.get('id') ?? ''); if (!uuid.test(id)) return go(to, undefined, 'Tournoi introuvable.');
-  const { error } = await svc.from('tournament_events').update({ is_published: fd.get('to') === 'on', updated_at: new Date().toISOString() }).eq('id', id);
+  const { error } = await svc.from('tournoi_events').update({ is_published: fd.get('to') === 'on', updated_at: new Date().toISOString() }).eq('id', id);
   if (error) return go(to, undefined, 'Opération impossible.'); done(); go(to, fd.get('to') === 'on' ? 'Tournoi publié.' : 'Tournoi retiré du site (brouillon).');
 }
 export async function bulkPublish(fd: FormData) {
   const svc = await guard(); const on = fd.get('to') === 'on';
-  const q = svc.from('tournament_events').update({ is_published: on, updated_at: new Date().toISOString() }).eq('is_published', !on).eq('is_cancelled', false);
+  const q = svc.from('tournoi_events').update({ is_published: on, updated_at: new Date().toISOString() }).eq('is_published', !on).eq('is_cancelled', false);
   const { error, data } = await (on ? q.gte('start_date', parisToday()) : q).select('id');
   if (error) return go(to, undefined, 'Opération impossible.'); done(); go(to, `${data?.length ?? 0} tournoi(s) ${on ? 'publié(s)' : 'retiré(s) du site'}.`);
 }
 export async function deleteTournament(fd: FormData) {
   const svc = await guard(); const id = String(fd.get('id') ?? ''); if (!uuid.test(id)) return go(to, undefined, 'Tournoi introuvable.');
-  const { error } = await svc.from('tournament_events').delete().eq('id', id);
+  const { error } = await svc.from('tournoi_events').delete().eq('id', id);
   if (error) return go(to, undefined, 'Suppression impossible.'); done(); go(to, 'Tournoi supprimé.');
 }
 
@@ -87,13 +87,13 @@ export async function applyCsv(fd: FormData) {
 export async function runSync() {
   const svc = await guard(); const sources = automaticSources();
   if (!sources.length) {
-    await svc.from('tournament_sync_logs').insert({ source: 'auto', status: 'skipped', trigger: 'admin', finished_at: new Date().toISOString(), error_details: 'Aucune source automatique autorisée n’est activée : utilisez l’import CSV ou la saisie manuelle.' });
+    await svc.from('tournoi_sync_logs').insert({ source: 'auto', status: 'skipped', trigger: 'admin', finished_at: new Date().toISOString(), error_details: 'Aucune source automatique autorisée n’est activée : utilisez l’import CSV ou la saisie manuelle.' });
     return go(`${to}/journal`, 'Aucune source automatique n’est activée : rien à synchroniser. Utilisez l’import CSV.');
   }
   let msg = '';
   for (const s of sources) {
     try { const r = await s.fetchAll!(); const { existing, clubs } = await loadForPlan(svc); const plan = planImport({ source: s.id, rows: r.rows, existing, clubs, today: parisToday() }); const res = await applyPlan(svc, plan, { source: s.id, trigger: 'admin', publishNew: false }); msg += `${s.label} : ${res.created} créé(s), ${res.updated} mis à jour. `; }
-    catch (e) { await svc.from('tournament_sync_logs').insert({ source: s.id, status: 'error', trigger: 'admin', finished_at: new Date().toISOString(), error_details: (e as Error).message.slice(0, 1000) }); msg += `${s.label} : échec. `; }
+    catch (e) { await svc.from('tournoi_sync_logs').insert({ source: s.id, status: 'error', trigger: 'admin', finished_at: new Date().toISOString(), error_details: (e as Error).message.slice(0, 1000) }); msg += `${s.label} : échec. `; }
   }
   done(); go(`${to}/journal`, msg.trim());
 }
@@ -108,15 +108,15 @@ export async function saveClub(fd: FormData) {
     if (c) { v.latitude = c.lat; v.longitude = c.lon; }
   }
   if (!v.department && typeof v.postal_code === 'string') v.department = v.postal_code.slice(0, 2);
-  const q = id && uuid.test(id) ? svc.from('tournament_clubs').update({ ...v, updated_at: new Date().toISOString() }).eq('id', id) : svc.from('tournament_clubs').insert(v);
+  const q = id && uuid.test(id) ? svc.from('tournoi_clubs').update({ ...v, updated_at: new Date().toISOString() }).eq('id', id) : svc.from('tournoi_clubs').insert(v);
   const { error } = await q;
   if (error) return go(back, undefined, error.code === '23505' ? 'Ce club existe déjà dans cette ville.' : 'Enregistrement impossible.');
   done(); go(back, v.latitude === null ? 'Club enregistré sans coordonnées : il n’apparaîtra pas sur la carte (ajoute latitude et longitude).' : 'Club enregistré.');
 }
 export async function deleteClub(fd: FormData) {
   const svc = await guard(); const id = String(fd.get('id') ?? ''); if (!uuid.test(id)) return go(`${to}/clubs`, undefined, 'Club introuvable.');
-  const { count } = await svc.from('tournament_events').select('id', { count: 'exact', head: true }).eq('club_id', id);
+  const { count } = await svc.from('tournoi_events').select('id', { count: 'exact', head: true }).eq('club_id', id);
   if (count) return go(`${to}/clubs`, undefined, `Ce club a ${count} tournoi(s) : détache-les ou supprime-les d’abord.`);
-  const { error } = await svc.from('tournament_clubs').delete().eq('id', id);
+  const { error } = await svc.from('tournoi_clubs').delete().eq('id', id);
   if (error) return go(`${to}/clubs`, undefined, 'Suppression impossible.'); done(); go(`${to}/clubs`, 'Club supprimé.');
 }

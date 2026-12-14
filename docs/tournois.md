@@ -4,7 +4,7 @@ Pages publiques : `/tournois-padel` (national), `/tournois-padel-toulouse`, `/to
 Démonstration (données **fictives**, jamais stockées, `noindex`) : `/tournois-padel?demo=1`.
 
 ## Données
-- Tables (migration `022_tournois.sql`) : `tournament_clubs`, `tournament_events`, `tournament_favorites`, `tournament_sync_logs`.
+- Tables (migration `022_tournois.sql`) : `tournoi_clubs`, `tournoi_events`, `tournoi_favoris`, `tournoi_sync_logs`.
   (`public.tournaments` existe déjà : journal personnel des joueurs, non touché.)
 - Lecture publique : tournois **publiés** uniquement ; écriture : administrateur ; favoris : privés (RLS).
 - `manual_fields` : champs corrigés à la main dans l'administration, jamais écrasés par un import. Un tournoi saisi à la main (`source = manual`) n'est jamais écrasé.

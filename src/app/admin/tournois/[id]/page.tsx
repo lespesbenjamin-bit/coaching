@@ -13,7 +13,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ ok?: string; err?: string }> }) {
   const { id } = await params; const sp = await searchParams; const svc = await guard(); const isNew = id === 'nouveau';
   if (!isNew && !uuid.test(id)) notFound();
-  const [{ data: cl }, { data }] = await Promise.all([svc.from('tournament_clubs').select('id,name,city').order('name'), isNew ? Promise.resolve({ data: null }) : svc.from('tournament_events').select('*').eq('id', id).maybeSingle()]);
+  const [{ data: cl }, { data }] = await Promise.all([svc.from('tournoi_clubs').select('id,name,city').order('name'), isNew ? Promise.resolve({ data: null }) : svc.from('tournoi_events').select('*').eq('id', id).maybeSingle()]);
   if (!isNew && !data) notFound();
   const t = data as StoredTournament | null; const clubs = (cl ?? []) as Pick<Club, 'id' | 'name' | 'city'>[];
   const v = (k: keyof StoredTournament) => (t?.[k] ?? '') as string | number;

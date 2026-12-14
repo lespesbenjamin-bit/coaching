@@ -8,16 +8,16 @@ const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length
 
 /**
  * Écrit un plan d'import validé : clubs manquants, créations, mises à jour (champs modifiés uniquement, jamais ceux corrigés à la main), annulations.
- * Tout est consigné dans tournament_sync_logs. Le plan est TOUJOURS recalculé côté serveur avant d'arriver ici.
+ * Tout est consigné dans tournoi_sync_logs. Le plan est TOUJOURS recalculé côté serveur avant d'arriver ici.
  */
 export async function applyPlan(svc: SupabaseClient, plan: ImportPlan, ctx: { source: string; trigger: 'admin' | 'cron'; publishNew: boolean; fileName?: string }): Promise<ApplyResult> {
   const res: ApplyResult = { created: 0, updated: 0, cancelled: 0, skipped: plan.counts.skip + plan.counts.unchanged, errors: [] };
-  const { data: log } = await svc.from('tournament_sync_logs').insert({ source: ctx.source, status: 'running', trigger: ctx.trigger, file_name: ctx.fileName ?? null }).select('id').single();
+  const { data: log } = await svc.from('tournoi_sync_logs').insert({ source: ctx.source, status: 'running', trigger: ctx.trigger, file_name: ctx.fileName ?? null }).select('id').single();
   const now = new Date().toISOString();
   try {
     const clubIds = new Map<string, string>();                                        // clubKey -> id
     for (const c of plan.newClubs) {
-      const { data, error } = await svc.from('tournament_clubs').insert({ name: c.name, city: c.city, postal_code: c.postal_code, department: c.postal_code ? c.postal_code.slice(0, 2) : null }).select('id').single();
+      const { data, error } = await svc.from('tournoi_clubs').insert({ name: c.name, city: c.city, postal_code: c.postal_code, department: c.postal_code ? c.postal_code.slice(0, 2) : null }).select('id').single();
       if (error) { res.errors.push(`Club « ${c.name} » : ${error.message}`); continue; }
       clubIds.set(clubKey(c.name, c.city), data.id);
     }
@@ -25,24 +25,24 @@ export async function applyPlan(svc: SupabaseClient, plan: ImportPlan, ctx: { so
       const v = { ...i.values! }; if (!v.club_id && i.newClub) v.club_id = clubIds.get(clubKey(i.newClub.name, i.newClub.city)) ?? null;
       return { ...v, source: ctx.source, external_id: i.row?.external_id ?? null, is_published: ctx.publishNew, last_synced_at: now };
     });
-    for (const part of chunk(creates, 200)) { const { error, count } = await svc.from('tournament_events').insert(part, { count: 'exact' }); if (error) res.errors.push(`Création : ${error.message}`); else res.created += count ?? part.length; }
+    for (const part of chunk(creates, 200)) { const { error, count } = await svc.from('tournoi_events').insert(part, { count: 'exact' }); if (error) res.errors.push(`Création : ${error.message}`); else res.created += count ?? part.length; }
     for (const i of plan.items.filter(x => x.kind === 'update')) {
       const patch: Record<string, unknown> = { last_synced_at: now, updated_at: now };
       for (const f of i.changed) patch[f] = f === 'club_id' && !i.values![f] && i.newClub ? clubIds.get(clubKey(i.newClub.name, i.newClub.city)) ?? null : i.values![f];
-      const { error } = await svc.from('tournament_events').update(patch).eq('id', i.existingId!); if (error) res.errors.push(`Mise à jour « ${i.name} » : ${error.message}`); else res.updated++;
+      const { error } = await svc.from('tournoi_events').update(patch).eq('id', i.existingId!); if (error) res.errors.push(`Mise à jour « ${i.name} » : ${error.message}`); else res.updated++;
     }
-    for (const part of chunk(plan.items.filter(x => x.kind === 'cancel').map(x => x.existingId!), 200)) { const { error } = await svc.from('tournament_events').update({ is_cancelled: true, updated_at: now }).in('id', part); if (error) res.errors.push(`Annulation : ${error.message}`); else res.cancelled += part.length; }
+    for (const part of chunk(plan.items.filter(x => x.kind === 'cancel').map(x => x.existingId!), 200)) { const { error } = await svc.from('tournoi_events').update({ is_cancelled: true, updated_at: now }).in('id', part); if (error) res.errors.push(`Annulation : ${error.message}`); else res.cancelled += part.length; }
     const unchanged = plan.items.filter(x => x.kind === 'unchanged').map(x => x.existingId!);
-    for (const part of chunk(unchanged, 200)) await svc.from('tournament_events').update({ last_synced_at: now }).in('id', part);
+    for (const part of chunk(unchanged, 200)) await svc.from('tournoi_events').update({ last_synced_at: now }).in('id', part);
   } catch (e) { res.errors.push((e as Error).message); }
-  if (log) await svc.from('tournament_sync_logs').update({ status: res.errors.length ? (res.created + res.updated ? 'partial' : 'error') : 'success', finished_at: new Date().toISOString(),
+  if (log) await svc.from('tournoi_sync_logs').update({ status: res.errors.length ? (res.created + res.updated ? 'partial' : 'error') : 'success', finished_at: new Date().toISOString(),
     imported_count: res.created, updated_count: res.updated, cancelled_count: res.cancelled, skipped_count: res.skipped, error_details: res.errors.length ? res.errors.join('\n').slice(0, 4000) : null }).eq('id', log.id);
   return res;
 }
 
 /** Charge l'existant nécessaire au calcul d'un plan d'import (toujours recalculé côté serveur). */
 export async function loadForPlan(svc: SupabaseClient) {
-  const [{ data: t, error: e1 }, { data: c, error: e2 }] = await Promise.all([svc.from('tournament_events').select('*').limit(10000), svc.from('tournament_clubs').select('*').limit(5000)]);
+  const [{ data: t, error: e1 }, { data: c, error: e2 }] = await Promise.all([svc.from('tournoi_events').select('*').limit(10000), svc.from('tournoi_clubs').select('*').limit(5000)]);
   if (e1 || e2) throw new Error('Les tables des tournois sont indisponibles : la migration 022 n’est pas appliquée dans Supabase.');
   return { existing: (t ?? []) as import('./types').StoredTournament[], clubs: (c ?? []) as import('./types').Club[] };
 }

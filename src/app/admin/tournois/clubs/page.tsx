@@ -22,7 +22,7 @@ function Fields({ c }: { c?: Club }) {
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const sp = await searchParams; const svc = await guard();
-  const { data, error } = await svc.from('tournament_clubs').select('*').order('name').limit(2000);
+  const { data, error } = await svc.from('tournoi_clubs').select('*').order('name').limit(2000);
   const list = (data ?? []) as Club[]; const noGps = list.filter(c => c.latitude === null).length;
   return (
     <main className="main"><div className="wrap">

@@ -8,7 +8,7 @@ type Log = { id: string; source: string; status: string; trigger: string; file_n
 const LABEL: Record<string, string> = { running: 'En cours', success: 'Réussi', partial: 'Partiel', error: 'Échec', skipped: 'Ignoré' };
 export default async function Page({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string }> }) {
   const sp = await searchParams; const svc = await guard();
-  const { data, error } = await svc.from('tournament_sync_logs').select('*').order('started_at', { ascending: false }).limit(100);
+  const { data, error } = await svc.from('tournoi_sync_logs').select('*').order('started_at', { ascending: false }).limit(100);
   const list = (data ?? []) as Log[];
   return (
     <main className="main"><div className="wrap">

@@ -8,7 +8,7 @@ const read = (): string[] => { try { const v = JSON.parse(localStorage.getItem(K
 const write = (ids: string[]) => { try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch { /* stockage indisponible : les favoris restent en mémoire */ } };
 
 /**
- * Favoris : stockage local pour un visiteur, synchronisés avec le compte joueur (table tournament_favorites, protégée par RLS) dès qu'il est connecté.
+ * Favoris : stockage local pour un visiteur, synchronisés avec le compte joueur (table tournoi_favoris, protégée par RLS) dès qu'il est connecté.
  * La clé publique « anon » + la session du joueur suffisent : aucune clé privée n'est utilisée dans le navigateur.
  */
 export function useFavorites() {
@@ -21,10 +21,10 @@ export function useFavorites() {
         if (!process.env.NEXT_PUBLIC_SUPABASE_URL) { setUser('anon'); return; }
         db.current = browserClient(); const { data } = await db.current.auth.getUser();
         if (!live) return; if (!data.user) { setUser('anon'); return; }
-        const { data: remote } = await db.current.from('tournament_favorites').select('tournament_id');
+        const { data: remote } = await db.current.from('tournoi_favoris').select('tournament_id');
         const have = new Set((remote ?? []).map(r => r.tournament_id as string));
         const toPush = local.filter(id => UUID.test(id) && !have.has(id));
-        await Promise.allSettled(toPush.map(id => db.current!.from('tournament_favorites').insert({ user_id: data.user!.id, tournament_id: id })));   // un tournoi dépublié est refusé par RLS : ignoré
+        await Promise.allSettled(toPush.map(id => db.current!.from('tournoi_favoris').insert({ user_id: data.user!.id, tournament_id: id })));   // un tournoi dépublié est refusé par RLS : ignoré
         const merged = [...new Set([...local, ...have])]; write(merged); if (live) { setIds(merged); setUser('in'); }
       } catch { if (live) setUser('anon'); }
     })();
@@ -34,7 +34,7 @@ export function useFavorites() {
     setIds(prev => {
       const on = prev.includes(id); const next = on ? prev.filter(x => x !== id) : [...prev, id]; write(next);
       if (user === 'in' && db.current && UUID.test(id)) {
-        db.current.auth.getUser().then(({ data }) => { if (!data.user) return; return on ? db.current!.from('tournament_favorites').delete().eq('tournament_id', id) : db.current!.from('tournament_favorites').insert({ user_id: data.user.id, tournament_id: id }); }).catch(() => {});
+        db.current.auth.getUser().then(({ data }) => { if (!data.user) return; return on ? db.current!.from('tournoi_favoris').delete().eq('tournament_id', id) : db.current!.from('tournoi_favoris').insert({ user_id: data.user.id, tournament_id: id }); }).catch(() => {});
       }
       return next;
     });

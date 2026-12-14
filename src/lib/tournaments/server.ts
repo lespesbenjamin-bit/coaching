@@ -35,12 +35,12 @@ export async function loadExplorerData(opts: { demo?: boolean } = {}): Promise<E
   try {
     const rows: Raw[] = [];
     for (let from = 0; from < 5000; from += 1000) {                          // pagination : Supabase renvoie 1 000 lignes au plus par requête
-      const { data, error } = await db.from('tournament_events').select(TOURNAMENT_COLUMNS).gte('end_date', today).lte('start_date', addDays(today, 400)).order('start_date').range(from, from + 999);
+      const { data, error } = await db.from('tournoi_events').select(TOURNAMENT_COLUMNS).gte('end_date', today).lte('start_date', addDays(today, 400)).order('start_date').range(from, from + 999);
       if (error) throw error; rows.push(...(data as Raw[])); if (!data || data.length < 1000) break;
     }
     const ids = [...new Set(rows.map(r => r.club_id as string).filter(Boolean))];
     const clubs: Raw[] = [];
-    for (let i = 0; i < ids.length; i += 200) { const { data, error } = await db.from('tournament_clubs').select(CLUB_COLUMNS).in('id', ids.slice(i, i + 200)); if (error) throw error; clubs.push(...(data as Raw[])); }
+    for (let i = 0; i < ids.length; i += 200) { const { data, error } = await db.from('tournoi_clubs').select(CLUB_COLUMNS).in('id', ids.slice(i, i + 200)); if (error) throw error; clubs.push(...(data as Raw[])); }
     return { clubs: clubs.map(toClub), tournaments: rows.map(toPublic), demo: false, today };
   } catch { return { clubs: [], tournaments: [], demo: false, today, unavailable: true }; }
 }
@@ -48,8 +48,8 @@ export async function loadExplorerData(opts: { demo?: boolean } = {}): Promise<E
 export async function loadTournament(id: string): Promise<{ tournament: PublicTournament; club: Club | null } | null> {
   if (id.startsWith('demo-')) { const d = demoData(parisToday()); const t = d.tournaments.find(x => x.id === id); return t ? { tournament: t, club: d.clubs.find(c => c.id === t.club_id) ?? null } : null; }
   const db = publicClient(); if (!db || !/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const { data } = await db.from('tournament_events').select(TOURNAMENT_COLUMNS).eq('id', id).maybeSingle(); if (!data) return null;
+  const { data } = await db.from('tournoi_events').select(TOURNAMENT_COLUMNS).eq('id', id).maybeSingle(); if (!data) return null;
   const t = toPublic(data as Raw); let club: Club | null = null;
-  if (t.club_id) { const { data: c } = await db.from('tournament_clubs').select(CLUB_COLUMNS).eq('id', t.club_id).maybeSingle(); club = c ? toClub(c as Raw) : null; }
+  if (t.club_id) { const { data: c } = await db.from('tournoi_clubs').select(CLUB_COLUMNS).eq('id', t.club_id).maybeSingle(); club = c ? toClub(c as Raw) : null; }
   return { tournament: t, club };
 }

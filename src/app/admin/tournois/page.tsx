@@ -14,9 +14,9 @@ const frDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('fr-
 export default async function Page({ searchParams }: { searchParams: Promise<{ ok?: string; err?: string; vue?: string; q?: string }> }) {
   const sp = await searchParams; const svc = await guard(); const today = parisToday();
   const vue = sp.vue === 'passes' ? 'passes' : sp.vue === 'brouillons' ? 'brouillons' : sp.vue === 'tous' ? 'tous' : 'avenir';
-  let q = svc.from('tournament_events').select('*').order('start_date', { ascending: vue === 'avenir' || vue === 'brouillons' }).limit(500);
+  let q = svc.from('tournoi_events').select('*').order('start_date', { ascending: vue === 'avenir' || vue === 'brouillons' }).limit(500);
   if (vue === 'avenir') q = q.gte('start_date', today); if (vue === 'passes') q = q.lt('start_date', today); if (vue === 'brouillons') q = q.eq('is_published', false);
-  const [{ data, error }, { data: cl }, { data: lastLog }] = await Promise.all([q, svc.from('tournament_clubs').select('id,name,city'), svc.from('tournament_sync_logs').select('*').order('started_at', { ascending: false }).limit(1)]);
+  const [{ data, error }, { data: cl }, { data: lastLog }] = await Promise.all([q, svc.from('tournoi_clubs').select('id,name,city'), svc.from('tournoi_sync_logs').select('*').order('started_at', { ascending: false }).limit(1)]);
   const clubs = new Map(((cl ?? []) as Pick<Club, 'id' | 'name' | 'city'>[]).map(c => [c.id, c]));
   const needle = (sp.q ?? '').trim().toLowerCase();
   const list = ((data ?? []) as StoredTournament[]).filter(t => !needle || `${t.name} ${clubs.get(t.club_id ?? '')?.name ?? ''} ${clubs.get(t.club_id ?? '')?.city ?? ''}`.toLowerCase().includes(needle));
