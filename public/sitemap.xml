@@ -23,4 +23,22 @@
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url>
+    <loc>https://www.coachpadeltoulouse.fr/tournois-padel</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.coachpadeltoulouse.fr/tournois-padel-toulouse</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.coachpadeltoulouse.fr/tournois-padel-occitanie</loc>
+    <lastmod>2026-12-14</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+  </url>
 </urlset>
