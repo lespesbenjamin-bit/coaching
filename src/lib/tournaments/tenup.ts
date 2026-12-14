@@ -6,8 +6,10 @@ import type { ImportRow } from './csv';
  * Ce fichier ne fait AUCUN appel réseau (voir tenup-server.ts). Seule la recherche publique, sans compte, est utilisée.
  */
 export type Nature = 'DM' | 'DD' | 'DX';
-export type TenupTournament = { id: string; name: string; club: string; city: string; start: string; end: string; natures: Nature[]; levels: string[]; online: boolean; url: string; epreuves?: Epreuve[] };
-export type Epreuve = { level: string; nature: Nature | null };
+export type TenupTournament = { id: string; name: string; club: string; city: string; start: string; end: string; natures: Nature[]; levels: string[]; online: boolean; url: string; epreuves?: Epreuve[]; venue?: Venue | null; description?: string | null };
+export type Epreuve = { level: string; nature: Nature | null; fee?: number | null; open?: boolean; draw?: number | null };
+export type Venue = { lat: number | null; lon: number | null; address: string | null; postal_code: string | null };
+export type Fiche = { epreuves: Epreuve[]; venue: Venue | null; description: string | null };
 export type TenupQuery = { lat: number; lng: number; radius_km: number; from: string; to: string };
 
 const LEVEL_ORDER = ['P25', 'P50', 'P100', 'P250', 'P500', 'P1000', 'P1500', 'P2000', 'P3000'];
@@ -47,16 +49,42 @@ export function levelsFromFiche(data: unknown): string[] {
   const d = (data ?? {}) as { epreuves?: Record<string, unknown>[] };
   return sortLevels((d.epreuves ?? []).map(e => str(e.categorie).replace(/\s+/g, '').toUpperCase()));
 }
-/** Épreuves de la fiche détaillée : catégorie + nature (DM/DD/DX) quand une valeur de l'épreuve la donne clairement. */
-export function epreuvesFromFiche(data: unknown): Epreuve[] {
-  const d = (data ?? {}) as { epreuves?: Record<string, unknown>[] }; const out: Epreuve[] = []; const seen = new Set<string>();
+/** Texte brut d'une description HTML de Ten'Up : sans balises, sans e-mails ni numéros de téléphone (données de personnes), 900 caractères au plus. */
+export function cleanDescription(html: unknown): string | null {
+  const raw = str(html); if (!raw) return null;
+  const txt = raw.replace(/<\s*(br|\/p|\/li|\/div)\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ' ')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '').replace(/(?:\+33|0033|\b0)\s?[1-9](?:[\s.-]?\d{2}){4}\b/g, '')
+    .replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+  return txt ? txt.slice(0, 900) : null;
+}
+/** Heure de début lue dans le libellé (« 12H00 », « 18 H », « 9h30 »), null si absente. */
+export function timeFromLabel(label: string): string | null {
+  const m = /(?:^|[^\d])([01]?\d|2[0-3])\s?[Hh]\s?([0-5]\d)?(?!\d)/.exec(label || ''); if (!m) return null;
+  return `${m[1].padStart(2, '0')}:${m[2] ?? '00'}`;
+}
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+/** Fiche détaillée : épreuves (catégorie, nature, tarif, état des inscriptions), lieu (GPS, adresse) et description. Aucune donnée de personne (juge-arbitre, correspondant) n'est lue. */
+export function parseFiche(data: unknown): Fiche {
+  const d = (data ?? {}) as { epreuves?: Record<string, unknown>[]; tournoi?: Record<string, unknown> };
+  const epreuves: Epreuve[] = []; const seen = new Set<string>();
   for (const e of d.epreuves ?? []) {
     const level = str(e.categorie).replace(/\s+/g, '').toUpperCase(); if (!LEVEL_ORDER.includes(level)) continue;
-    const found = Object.values(e).flatMap(v => (typeof v === 'string' ? [v.trim().toUpperCase()] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(x => x.trim().toUpperCase()) : [])).filter((v): v is Nature => v === 'DM' || v === 'DD' || v === 'DX');
-    const nature = found.length === 1 ? found[0] : null; const k = `${level}:${nature}`; if (!seen.has(k)) { seen.add(k); out.push({ level, nature }); }
+    const n = str(e.nature).toUpperCase(); let nature: Nature | null = n === 'DM' || n === 'DD' || n === 'DX' ? n : null;
+    if (!nature) { const found = Object.values(e).flatMap(v => (typeof v === 'string' ? [v.trim().toUpperCase()] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map(x => x.trim().toUpperCase()) : [])).filter((v): v is Nature => v === 'DM' || v === 'DD' || v === 'DX'); nature = found.length === 1 ? found[0] : null; }
+    const k = `${level}:${nature}`; if (seen.has(k)) continue; seen.add(k);
+    const fee = num(e.tarifAdulte), draw = num(e.nbPairesTabFin);
+    epreuves.push({ level, nature, fee: fee !== null && fee >= 0 && fee < 1000 ? fee : null, open: e.estInscriptionOuverte === true, draw: draw && draw > 0 ? draw : null });
   }
-  return out;
+  const t = d.tournoi; let venue: Venue | null = null;
+  if (t) {
+    const lat = num(t.latitude), lon = num(t.longitude); const ok = lat !== null && lon !== null && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180 && !(lat === 0 && lon === 0);
+    const cp = str(t.codePostal); venue = { lat: ok ? lat : null, lon: ok ? lon : null, address: str(t.adresse1 ?? t.adresse2).slice(0, 200) || (str(t.adresse2).slice(0, 200) || null), postal_code: /^\d{5}$/.test(cp) ? cp : null };
+  }
+  return { epreuves, venue, description: cleanDescription(t?.description) };
 }
+export const epreuvesFromFiche = (data: unknown): Epreuve[] => parseFiche(data).epreuves;
 
 /** Ten'Up limite le rayon : grande zone = cercle central + couronne de points. */
 export function searchPoints(lat: number, lng: number, radius: number) {
@@ -82,29 +110,17 @@ export function tenupToRows(items: TenupTournament[], errors: { line: number; me
     // Priorité à la fiche détaillée (épreuves réelles) ; sinon libellé.
     const eps: Epreuve[] = t.epreuves?.length ? t.epreuves : t.levels.flatMap(level => (t.natures.length ? t.natures : [null]).map(nature => ({ level, nature })));
     if (!eps.length) { errors.push({ line, message: `« ${t.name} » (${t.id}) : catégorie FFT introuvable, ignoré.` }); continue; }
-    const fromLabel = !t.epreuves?.length;
-    for (const { level: lvl, nature: n } of eps) {
-      const nat = n ?? (t.natures.length === 1 ? t.natures[0] : null); const warnings: string[] = [];
+    const fromLabel = !t.epreuves?.length; const time = timeFromLabel(t.name); const v = t.venue;
+    for (const ep of eps) {
+      const nat = ep.nature ?? (t.natures.length === 1 ? t.natures[0] : null); const warnings: string[] = [];
       if (fromLabel && t.levels.length > 1 && t.natures.length > 1) warnings.push('Combinaison catégorie/nature déduite du libellé : à vérifier.');
       if (!nat) warnings.push('Type d’épreuve non fourni par Ten’Up : « mixte » par défaut, à vérifier.');
-      rows.push({ line, external_id: `${t.id}:${lvl}:${nat ?? 'NA'}`, name: t.name, category: lvl, event_type: nat ? TYPE_OF[nat] : 'mixte', age_category: null, club_name: t.club || null, city: t.city || null, postal_code: null,
-        start_date: t.start, end_date: t.end, start_time: null, registration_deadline: null, registration_url: t.online ? t.url : null, registration_status: 'unknown', entry_fee: null, number_of_pairs: null, description: null, source_url: t.url, warnings });
+      const desc = [ep.draw ? `Tableau de ${ep.draw} paires.` : '', t.description ?? ''].filter(Boolean).join('\n') || null;
+      rows.push({ line, external_id: `${t.id}:${ep.level}:${nat ?? 'NA'}`, name: t.name, category: ep.level, event_type: nat ? TYPE_OF[nat] : 'mixte', age_category: null, club_name: t.club || null, city: t.city || null, postal_code: v?.postal_code ?? null,
+        start_date: t.start, end_date: t.end, start_time: time, registration_deadline: null, registration_url: t.online ? t.url : null,
+        registration_status: ep.open ? 'open' : 'unknown', entry_fee: ep.fee ?? null, number_of_pairs: null, description: desc ? desc.slice(0, 1000) : null, source_url: t.url, warnings,
+        club_lat: v?.lat ?? null, club_lon: v?.lon ?? null, club_address: v?.address ?? null });
     }
   }
   return rows;
-}
-
-/** Relevé des noms de champs (et d'un exemple court) d'une réponse Ten'Up : sert à repérer où se trouvent prix, heure, paires, date limite. Aucune donnée personnelle. */
-export function describeKeys(label: string, o: unknown, depth = 0): string[] {
-  if (!o || typeof o !== 'object' || Array.isArray(o)) return [];
-  const out: string[] = [];
-  for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
-    const name = `${label}.${k}`;
-    if (v === null || v === undefined) out.push(`${name}=null`);
-    else if (typeof v === 'string') out.push(`${name}="${v.slice(0, 40)}"`);
-    else if (typeof v === 'number' || typeof v === 'boolean') out.push(`${name}=${v}`);
-    else if (Array.isArray(v)) { out.push(`${name}=[${v.length}]`); if (depth < 2 && v[0] && typeof v[0] === 'object') out.push(...describeKeys(`${name}[0]`, v[0], depth + 1)); else if (v[0] !== undefined) out.push(`${name}[0]=${JSON.stringify(v[0]).slice(0, 40)}`); }
-    else if (depth < 2) out.push(...describeKeys(name, v, depth + 1));
-  }
-  return out;
 }

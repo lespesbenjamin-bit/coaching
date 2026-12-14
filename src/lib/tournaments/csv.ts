@@ -23,7 +23,7 @@ export type ImportRow = {
   line: number; external_id: string | null; name: string; category: string; event_type: EventType; age_category: string | null;
   club_name: string | null; city: string | null; postal_code: string | null; start_date: string; end_date: string; start_time: string | null;
   registration_deadline: string | null; registration_url: string | null; registration_status: RegistrationStatus; entry_fee: number | null;
-  number_of_pairs: number | null; description: string | null; source_url: string | null; warnings: string[];
+  number_of_pairs: number | null; description: string | null; source_url: string | null; warnings: string[]; club_lat?: number | null; club_lon?: number | null; club_address?: string | null;
 };
 export type ParsedCsv = { rows: ImportRow[]; errors: { line: number; message: string }[]; unknownHeaders: string[] };
 

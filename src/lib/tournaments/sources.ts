@@ -7,7 +7,7 @@ import type { ImportRow } from './csv';
  * Ordre de préférence : 1) API officielle ou flux autorisé, 2) partenariat / autorisation de réutilisation, 3) fichiers CSV autorisés, 4) collecte automatisée
  * uniquement si les conditions d'utilisation et une autorisation écrite le permettent. Aucune connexion, aucun CAPTCHA, aucune protection ne doit être contournés.
  */
-export type SourceResult = { rows: ImportRow[]; errors: { line: number; message: string }[]; diagnostic?: string };
+export type SourceResult = { rows: ImportRow[]; errors: { line: number; message: string }[] };
 export type TournamentSource = {
   id: string;                    // enregistré dans tournaments.source
   label: string;

@@ -2,7 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { ImportPlan } from './import-plan';
 import { clubKey } from './import-plan';
-import { geocodeAddress } from './geo';
+import { geocodeAddress, haversineKm } from './geo';
 
 export type ApplyResult = { created: number; updated: number; cancelled: number; skipped: number; errors: string[] };
 const chunk = <T,>(a: T[], n: number) => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
@@ -20,10 +20,20 @@ export async function applyPlan(svc: SupabaseClient, plan: ImportPlan, ctx: { so
     let geocoded = 0;
     for (const c of plan.newClubs) {
       // Position approximative (centre de la commune) pour que le club apparaisse sur la carte ; à affiner dans « Clubs ». 40 recherches max par import.
-      const pos = c.city && geocoded < 40 ? (geocoded++, await geocodeAddress(`${c.postal_code ?? ''} ${c.city}`.trim())) : null;
-      const { data, error } = await svc.from('tournoi_clubs').insert({ name: c.name, city: c.city, postal_code: c.postal_code, department: c.postal_code ? c.postal_code.slice(0, 2) : null, latitude: pos?.lat ?? null, longitude: pos?.lon ?? null }).select('id').single();
+      const pos = c.latitude != null && c.longitude != null ? { lat: c.latitude, lon: c.longitude } : c.city && geocoded < 40 ? (geocoded++, await geocodeAddress(`${c.postal_code ?? ''} ${c.city}`.trim())) : null;
+      const { data, error } = await svc.from('tournoi_clubs').insert({ name: c.name, city: c.city, address: c.address ?? null, postal_code: c.postal_code, department: c.postal_code ? c.postal_code.slice(0, 2) : null, latitude: pos?.lat ?? null, longitude: pos?.lon ?? null }).select('id').single();
       if (error) { res.errors.push(`Club « ${c.name} » : ${error.message}`); continue; }
       clubIds.set(clubKey(c.name, c.city), data.id);
+    }
+    // Position précise du club (lieu du tournoi indiqué par la FFT) : remplace une position absente ou approximative (centre de commune, à moins de 15 km).
+    const venues = new Map<string, { lat: number; lon: number; address: string | null }>();
+    for (const i of plan.items) { const r = i.row; const cid = (i.values?.club_id as string | null | undefined) ?? (i.newClub ? clubIds.get(clubKey(i.newClub.name, i.newClub.city)) : null); if (cid && r?.club_lat != null && r.club_lon != null && !venues.has(cid)) venues.set(cid, { lat: r.club_lat, lon: r.club_lon, address: r.club_address ?? null }); }
+    if (venues.size) {
+      const { data: cur } = await svc.from('tournoi_clubs').select('id,latitude,longitude,address').in('id', [...venues.keys()]);
+      for (const c of (cur ?? []) as { id: string; latitude: number | null; longitude: number | null; address: string | null }[]) {
+        const v = venues.get(c.id)!; const approx = c.latitude === null || c.longitude === null || haversineKm({ lat: c.latitude, lon: c.longitude }, { lat: v.lat, lon: v.lon }) < 15;
+        if (approx) await svc.from('tournoi_clubs').update({ latitude: v.lat, longitude: v.lon, address: c.address ?? v.address, updated_at: now }).eq('id', c.id);
+      }
     }
     const creates = plan.items.filter(i => i.kind === 'create').map(i => {
       const v = { ...i.values! }; if (!v.club_id && i.newClub) v.club_id = clubIds.get(clubKey(i.newClub.name, i.newClub.city)) ?? null;

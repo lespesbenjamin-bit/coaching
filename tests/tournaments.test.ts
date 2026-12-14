@@ -125,7 +125,7 @@ describe('plan d’import', () => {
   it('détecte création, mise à jour, doublon du fichier et nouveau club', () => {
     const p = planImport({ source: 'csv', rows, existing: [stored({})], clubs: C, today: TODAY });
     expect(p.counts).toMatchObject({ create: 1, update: 1, skip: 1 }); const u = p.items.find(i => i.kind === 'update')!;
-    expect(u.changed.sort()).toEqual(['entry_fee', 'registration_status']); expect(p.newClubs).toEqual([{ name: 'Club Inconnu', city: 'Albi', postal_code: null }]);
+    expect(u.changed.sort()).toEqual(['entry_fee', 'registration_status']); expect(p.newClubs).toMatchObject([{ name: 'Club Inconnu', city: 'Albi', postal_code: null }]);
     expect(p.items.find(i => i.kind === 'skip')!.reason).toContain('Doublon');
   });
   it('ne perd jamais une correction manuelle', () => {
