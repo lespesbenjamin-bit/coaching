@@ -12,7 +12,7 @@ Démonstration (données **fictives**, jamais stockées, `noindex`) : `/tournois
 
 ## Sources (`src/lib/tournaments/sources.ts`)
 Ordre : 1) API officielle / flux autorisé, 2) partenariat ou autorisation de réutilisation, 3) CSV autorisé, 4) collecte automatisée seulement si les conditions et une autorisation écrite le permettent. Aucune connexion, CAPTCHA ou protection n'est contourné.
-Aujourd'hui : **CSV** et **saisie manuelle** actifs ; `fft-tenup` est un emplacement **désactivé** (aucune API publique autorisée connue). Pour brancher une source : implémenter `fetchAll()` (retourne des `ImportRow`), passer `enabled()` à vrai.
+Aujourd'hui : **CSV** et **saisie manuelle** actifs. **FFT / Ten'Up** : même méthode que dans « Pôle Jeune / Padel Coach Hub » (recherche publique Ten'Up, sans compte), `tenup.ts` + `tenup-server.ts`. **Désactivée par défaut** : variables Vercel `FFT_TENUP_ENABLED=1` (activer), `FFT_IMPORT_DISABLED=1` (coupure d'urgence), `FFT_CENTER_LAT`, `FFT_CENTER_LNG`, `FFT_RADIUS_KM` (défaut Toulouse, 100 km, horizon 4 mois), `FFT_TENUP_USER_AGENT` (optionnel). Les tournois importés arrivent en **brouillon** ; nouveaux clubs positionnés au centre de la commune (à affiner dans « Clubs »). Le statut d'inscription reste « inconnu ». Les conditions d'utilisation de Ten'Up restent à vérifier.
 Synchronisation quotidienne : route `GET /api/cron/tournois-sync` (en-tête `Authorization: Bearer $CRON_SECRET`). **Rien n'est planifié** (pas d'entrée dans `vercel.json`) ; à activer seulement avec une source autorisée.
 
 ## Import CSV (admin → Tournois → Importer)

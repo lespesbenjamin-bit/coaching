@@ -22,8 +22,10 @@ export const SOURCES: TournamentSource[] = [
   { id: 'csv', label: 'Import CSV (administration)', automatic: false, enabled: () => true, note: 'Fichier CSV préparé ou exporté depuis une source autorisée, prévisualisé avant import.' },
   { id: 'manual', label: 'Saisie manuelle', automatic: false, enabled: () => true, note: 'Tournois saisis dans l’administration ; jamais écrasés par un import.' },
   {
-    id: 'fft-tenup', label: 'FFT / Ten’Up (automatique)', automatic: true, enabled: () => false,
-    note: 'Désactivée : aucune API publique ou flux de réutilisation autorisé n’est connu à ce jour. À brancher ici si la FFT en fournit un (voir docs/tournois.md).',
+    id: 'fft-tenup', label: 'FFT / Ten’Up (recherche publique)', automatic: true,
+    enabled: () => process.env.FFT_TENUP_ENABLED === '1' && process.env.FFT_IMPORT_DISABLED !== '1',
+    fetchAll: async () => (await import('./tenup-server')).fetchTenup(),
+    note: 'Désactivée par défaut. Même méthode que Padel Coach Hub (recherche publique Ten’Up, sans compte). Activer avec FFT_TENUP_ENABLED=1 ; coupure d’urgence : FFT_IMPORT_DISABLED=1. Les conditions d’utilisation de Ten’Up restent à vérifier.',
   },
 ];
 export const sourceById = (id: string) => SOURCES.find(s => s.id === id);
