@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { tournament: t, club } = r; const canonical = `/tournois-padel/${tournamentSlug(t, club)}`;
   const title = `${t.name} — ${subtitle(t)}${club?.city ? ` à ${club.city}` : ''} le ${longDate(t.start_date)}`;
   const description = `${subtitle(t)}${club ? ` au ${club.name}${club.city ? ` (${club.city})` : ''}` : ''}, ${longRange(t)}. ${statusLabel(t.registration_status)}${t.entry_fee !== null ? ` · ${priceLabel(t.entry_fee)}` : ''}.`;
-  return { title, description, alternates: { canonical }, robots: t.is_demo || t.is_cancelled ? { index: false, follow: false } : undefined, openGraph: { title, description, url: canonical, type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-image.jpg', width: 1200, height: 630 }] } };
+  return { title, description, alternates: { canonical }, robots: t.is_demo || t.is_cancelled ? { index: false, follow: false } : undefined, openGraph: { title, description, url: canonical, type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-tournois.jpg', width: 1200, height: 630 }] } };
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {

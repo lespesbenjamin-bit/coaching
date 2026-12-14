@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: 'Tournois de padel à Toulouse : calendrier P25 à P3000 — Coach Padel Toulouse',
   description: 'Les prochains tournois de padel à Toulouse et autour (Colomiers, Blagnac, Labège…) : calendrier, liste et carte, filtres par catégorie FFT, type d’épreuve, date et distance.',
   alternates: { canonical: '/tournois-padel-toulouse' },
-  openGraph: { title: 'Tournois de padel à Toulouse', description: 'Calendrier des prochains tournois de padel à Toulouse et dans un rayon de 50 km.', url: '/tournois-padel-toulouse', type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-image.jpg', width: 1200, height: 630 }] },
+  openGraph: { title: 'Tournois de padel à Toulouse', description: 'Calendrier des prochains tournois de padel à Toulouse et dans un rayon de 50 km.', url: '/tournois-padel-toulouse', type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-tournois.jpg', width: 1200, height: 630 }] },
 };
 export default async function Page() {
   const data = await loadExplorerData(); const preset = { place: TOULOUSE, radius: 50, france: false };
