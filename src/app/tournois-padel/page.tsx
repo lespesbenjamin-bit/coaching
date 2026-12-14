@@ -10,7 +10,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
     title: 'Tournois de padel : trouve ton prochain tournoi FFT — Coach Padel Toulouse',
     description: 'Calendrier, liste et carte des tournois de padel (P25 à P3000) autour de toi : filtre par ville, rayon, catégorie, type d’épreuve et date. Retrouve les prochains tournois à Toulouse, en Occitanie et en France.',
     alternates: { canonical: '/tournois-padel' }, robots: demo ? { index: false, follow: false } : undefined,
-    openGraph: { title: 'Trouve ton prochain tournoi de padel', description: 'Calendrier, liste et carte des tournois de padel autour de toi, filtrés selon ton niveau.', url: '/tournois-padel', type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-image.jpg', width: 1200, height: 630 }] },
+    openGraph: { title: 'Trouve ton prochain tournoi de padel', description: 'Calendrier, liste et carte des tournois de padel autour de toi, filtrés selon ton niveau.', url: '/tournois-padel', type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-tournois.jpg', width: 1200, height: 630 }] },
   };
 }
 export default async function Page({ searchParams }: { searchParams: Promise<{ demo?: string }> }) {

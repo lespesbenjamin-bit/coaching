@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: 'Tournois de padel en Occitanie : calendrier par département — Coach Padel Toulouse',
   description: 'Tous les prochains tournois de padel en Occitanie, de Toulouse à Montpellier en passant par Perpignan, Albi ou Tarbes : calendrier, carte et filtres par catégorie FFT et département.',
   alternates: { canonical: '/tournois-padel-occitanie' },
-  openGraph: { title: 'Tournois de padel en Occitanie', description: 'Les prochains tournois de padel dans les 13 départements d’Occitanie.', url: '/tournois-padel-occitanie', type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-image.jpg', width: 1200, height: 630 }] },
+  openGraph: { title: 'Tournois de padel en Occitanie', description: 'Les prochains tournois de padel dans les 13 départements d’Occitanie.', url: '/tournois-padel-occitanie', type: 'website', siteName: 'Coach Padel Toulouse', locale: 'fr_FR', images: [{ url: '/og-tournois.jpg', width: 1200, height: 630 }] },
 };
 export default async function Page() {
   const data = await loadExplorerData(); const preset = { place: null, france: true, departments: OCCITANIE_DEPARTMENTS };
