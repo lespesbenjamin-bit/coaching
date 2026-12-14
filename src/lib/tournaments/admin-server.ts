@@ -29,7 +29,15 @@ export async function applyPlan(svc: SupabaseClient, plan: ImportPlan, ctx: { so
       const v = { ...i.values! }; if (!v.club_id && i.newClub) v.club_id = clubIds.get(clubKey(i.newClub.name, i.newClub.city)) ?? null;
       return { ...v, source: ctx.source, external_id: i.row?.external_id ?? null, is_published: ctx.publishNew, last_synced_at: now };
     });
-    for (const part of chunk(creates, 200)) { const { error, count } = await svc.from('tournoi_events').insert(part, { count: 'exact' }); if (error) res.errors.push(`Création : ${error.message}`); else res.created += count ?? part.length; }
+    for (const part of chunk(creates, 200)) {
+      const { error, count } = await svc.from('tournoi_events').insert(part, { count: 'exact' });
+      if (!error) { res.created += count ?? part.length; continue; }
+      // Un seul tournoi invalide ferait refuser tout le lot : on réessaie un par un et on ne signale que ceux qui posent problème.
+      for (const row of part) {
+        const { error: e1 } = await svc.from('tournoi_events').insert(row);
+        if (e1) res.errors.push(`Création « ${String((row as { name?: string }).name ?? '?')} » (${String((row as { start_date?: string }).start_date ?? '?')}) : ${e1.message}`); else res.created++;
+      }
+    }
     for (const i of plan.items.filter(x => x.kind === 'update')) {
       const patch: Record<string, unknown> = { last_synced_at: now, updated_at: now };
       for (const f of i.changed) patch[f] = f === 'club_id' && !i.values![f] && i.newClub ? clubIds.get(clubKey(i.newClub.name, i.newClub.city)) ?? null : i.values![f];

@@ -73,8 +73,12 @@ export function searchPoints(lat: number, lng: number, radius: number) {
  */
 export function tenupToRows(items: TenupTournament[], errors: { line: number; message: string }[] = []): ImportRow[] {
   const rows: ImportRow[] = []; let line = 0;
-  for (const t of items) {
+  for (let t of items) {
     line++;
+    // Durée : une épreuve dure au plus 31 jours dans notre base ; au-delà (championnat, circuit, tournoi permanent) on n'importe pas, sans rien inventer.
+    const span = (Date.parse(`${t.end}T12:00:00Z`) - Date.parse(`${t.start}T12:00:00Z`)) / 86400000;
+    if (span > 31) { errors.push({ line, message: `« ${t.name} » (${t.id}) : dure ${Math.round(span)} jours (championnat ou circuit), ignoré.` }); continue; }
+    if (span < 0) t = { ...t, end: t.start };
     // Priorité à la fiche détaillée (épreuves réelles) ; sinon libellé.
     const eps: Epreuve[] = t.epreuves?.length ? t.epreuves : t.levels.flatMap(level => (t.natures.length ? t.natures : [null]).map(nature => ({ level, nature })));
     if (!eps.length) { errors.push({ line, message: `« ${t.name} » (${t.id}) : catégorie FFT introuvable, ignoré.` }); continue; }
