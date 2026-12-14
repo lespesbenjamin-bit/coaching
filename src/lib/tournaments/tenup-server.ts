@@ -1,5 +1,5 @@
 import 'server-only';
-import { epreuvesFromFiche, parseTenupCards, searchPoints, tenupSearchBody, tenupToRows, type TenupQuery, type TenupTournament } from './tenup';
+import { describeKeys, epreuvesFromFiche, parseTenupCards, searchPoints, tenupSearchBody, tenupToRows, type TenupQuery, type TenupTournament } from './tenup';
 import type { SourceResult } from './sources';
 
 /**
@@ -36,9 +36,12 @@ export async function fetchTenup(): Promise<SourceResult> {
   const end = new Date(`${today}T00:00:00Z`); end.setUTCMonth(end.getUTCMonth() + MONTHS);
   const q: TenupQuery = { lat: num(process.env.FFT_CENTER_LAT, 43.6045, -90, 90), lng: num(process.env.FFT_CENTER_LNG, 1.444, -180, 180), radius_km: num(process.env.FFT_RADIUS_KM, 100, 10, 300), from: today, to: end.toISOString().slice(0, 10) };
   const byId = new Map<string, TenupTournament>();
+  let rawCard: unknown = null, rawFiche: unknown = null;
   for (const pt of searchPoints(q.lat, q.lng, q.radius_km)) {
     for (let from = 0; from < MAX; from += PAGE) {
-      const page = parseTenupCards(await call(tenupSearchBody({ ...q, lat: pt.lat, lng: pt.lng, radius_km: pt.r }, from, PAGE)));
+      const raw = await call(tenupSearchBody({ ...q, lat: pt.lat, lng: pt.lng, radius_km: pt.r }, from, PAGE));
+      if (!rawCard) rawCard = ((raw ?? {}) as { cards?: unknown[] }).cards?.[0] ?? null;
+      const page = parseTenupCards(raw);
       for (const t of page.items) if (!byId.has(t.id)) byId.set(t.id, t);
       if (!page.items.length || from + PAGE >= page.total) break;
     }
@@ -46,8 +49,9 @@ export async function fetchTenup(): Promise<SourceResult> {
   const list = [...byId.values()].filter(t => t.start >= today);
   // Fiche détaillée de chaque tournoi (épreuves réelles) : 6 en parallèle, budget de temps ; sans fiche, repli sur le libellé.
   const t0 = Date.now(); let next = 0;
-  const worker = async () => { while (next < list.length && Date.now() - t0 < 38000) { const t = list[next++]; try { const eps = epreuvesFromFiche(await get(`${API}/${encodeURIComponent(t.id)}/fiche-tournoi`)); if (eps.length) t.epreuves = eps; } catch { /* repli libellé */ } } };
+  const worker = async () => { while (next < list.length && Date.now() - t0 < 38000) { const t = list[next++]; try { const fiche = await get(`${API}/${encodeURIComponent(t.id)}/fiche-tournoi`); if (!rawFiche) rawFiche = fiche; const eps = epreuvesFromFiche(fiche); if (eps.length) t.epreuves = eps; } catch { /* repli libellé */ } } };
   await Promise.all(Array.from({ length: 6 }, worker));
   const errors: { line: number; message: string }[] = [];
-  return { rows: tenupToRows(list, errors), errors };
+  const diagnostic = [...describeKeys('carte', rawCard), ...describeKeys('fiche', rawFiche)].join('\n').slice(0, 3800);
+  return { rows: tenupToRows(list, errors), errors, diagnostic };
 }
