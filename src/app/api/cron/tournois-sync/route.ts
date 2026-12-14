@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   const svc = serviceClient(); const sources = automaticSources(); const out: Record<string, unknown> = {};
   if (!sources.length) { await svc.from('tournoi_sync_logs').insert({ source: 'auto', status: 'skipped', trigger: 'cron', finished_at: new Date().toISOString(), error_details: 'Aucune source automatique autorisée activée.' }); return Response.json({ skipped: true }); }
   for (const s of sources) {
-    try { const r = await s.fetchAll!(); if (r.diagnostic) await svc.from('tournoi_sync_logs').insert({ source: `${s.id}-champs`, status: 'skipped', trigger: 'cron', finished_at: new Date().toISOString(), error_details: r.diagnostic }); const { existing, clubs } = await loadForPlan(svc); out[s.id] = await applyPlan(svc, planImport({ source: s.id, rows: r.rows, existing, clubs, today: parisToday() }), { source: s.id, trigger: 'cron', publishNew: process.env.TOURNOIS_AUTO_PUBLISH === '1' }); }
+    try { const r = await s.fetchAll!(); const { existing, clubs } = await loadForPlan(svc); out[s.id] = await applyPlan(svc, planImport({ source: s.id, rows: r.rows, existing, clubs, today: parisToday() }), { source: s.id, trigger: 'cron', publishNew: process.env.TOURNOIS_AUTO_PUBLISH === '1' }); }
     catch (e) { await svc.from('tournoi_sync_logs').insert({ source: s.id, status: 'error', trigger: 'cron', finished_at: new Date().toISOString(), error_details: (e as Error).message.slice(0, 1000) }); out[s.id] = 'error'; }
   }
   return Response.json(out);

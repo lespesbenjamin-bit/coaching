@@ -12,10 +12,11 @@ const naturalKey = (clubRef: string, r: { category: string; event_type: string; 
 
 export type PlanItem = {
   kind: 'create' | 'update' | 'unchanged' | 'skip' | 'cancel'; line: number; name: string; category: string; start_date: string; clubLabel: string;
-  existingId?: string; changed: Importable[]; protectedFields: Importable[]; reason?: string; warnings: string[]; row?: ImportRow; newClub?: { name: string; city: string | null; postal_code: string | null };
+  existingId?: string; changed: Importable[]; protectedFields: Importable[]; reason?: string; warnings: string[]; row?: ImportRow; newClub?: NewClub;
   values?: Record<string, unknown>;
 };
-export type ImportPlan = { items: PlanItem[]; counts: Record<PlanItem['kind'], number>; newClubs: { name: string; city: string | null; postal_code: string | null }[] };
+export type NewClub = { name: string; city: string | null; postal_code: string | null; address?: string | null; latitude?: number | null; longitude?: number | null };
+export type ImportPlan = { items: PlanItem[]; counts: Record<PlanItem['kind'], number>; newClubs: NewClub[] };
 
 /**
  * Prépare un import sans rien écrire : créations, mises à jour, doublons, annulations.
@@ -27,17 +28,17 @@ export function planImport(input: { source: string; rows: ImportRow[]; existing:
   for (const c of clubs) { clubByKey.set(clubKey(c.name, c.city), c); (clubByName.get(n(c.name)) ?? clubByName.set(n(c.name), []).get(n(c.name))!).push(c); }
   const byExt = new Map(existing.filter(t => t.source === source && t.external_id).map(t => [t.external_id!, t]));
   const byNat = new Map(existing.map(t => [naturalKey(t.club_id ?? '', t), t]));
-  const seenIds = new Set<string>(), seenNat = new Set<string>(), matched = new Set<string>(); const items: PlanItem[] = []; const newClubs = new Map<string, { name: string; city: string | null; postal_code: string | null }>();
+  const seenIds = new Set<string>(), seenNat = new Set<string>(), matched = new Set<string>(); const items: PlanItem[] = []; const newClubs = new Map<string, NewClub>();
 
   for (const r of rows) {
     let club: Club | undefined; let clubRef = ''; let newClub: PlanItem['newClub'];
     if (r.club_name) {
       club = clubByKey.get(clubKey(r.club_name, r.city)) ?? (r.city ? undefined : (clubByName.get(n(r.club_name))?.length === 1 ? clubByName.get(n(r.club_name))![0] : undefined));
       if (club) clubRef = club.id;
-      else { newClub = { name: r.club_name, city: r.city, postal_code: r.postal_code }; clubRef = `new:${clubKey(r.club_name, r.city)}`; newClubs.set(clubRef, newClub); }
+      else { newClub = { name: r.club_name, city: r.city, postal_code: r.postal_code, address: r.club_address ?? null, latitude: r.club_lat ?? null, longitude: r.club_lon ?? null }; clubRef = `new:${clubKey(r.club_name, r.city)}`; newClubs.set(clubRef, newClub); }
     }
     const base = { line: r.line, name: r.name, category: r.category, start_date: r.start_date, clubLabel: r.club_name ? `${r.club_name}${r.city ? ` (${r.city})` : ''}` : '—', changed: [] as Importable[], protectedFields: [] as Importable[], warnings: [...r.warnings], row: r };
-    if (newClub) base.warnings.push('Nouveau club créé sans coordonnées GPS : à compléter dans « Clubs » pour la carte et la distance.');
+    if (newClub && newClub.latitude == null) base.warnings.push('Nouveau club créé sans coordonnées GPS : à compléter dans « Clubs » pour la carte et la distance.');
     const nat = naturalKey(clubRef, r);
     if ((r.external_id && seenIds.has(r.external_id)) || seenNat.has(nat)) { items.push({ ...base, kind: 'skip', reason: 'Doublon dans le fichier (même tournoi déjà présent plus haut).' }); continue; }
     if (r.external_id) seenIds.add(r.external_id); seenNat.add(nat);

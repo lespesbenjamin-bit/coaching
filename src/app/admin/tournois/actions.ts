@@ -92,7 +92,7 @@ export async function runSync() {
   }
   let msg = '';
   for (const s of sources) {
-    try { const r = await s.fetchAll!(); if (r.diagnostic) await svc.from('tournoi_sync_logs').insert({ source: `${s.id}-champs`, status: 'skipped', trigger: 'admin', finished_at: new Date().toISOString(), error_details: r.diagnostic }); const { existing, clubs } = await loadForPlan(svc); const plan = planImport({ source: s.id, rows: r.rows, existing, clubs, today: parisToday() }); const res = await applyPlan(svc, plan, { source: s.id, trigger: 'admin', publishNew: false }); msg += `${s.label} : ${res.created} créé(s) en brouillon, ${res.updated} mis à jour${r.errors.length ? `, ${r.errors.length} ignoré(s) (catégorie illisible)` : ''}. `; }
+    try { const r = await s.fetchAll!(); const { existing, clubs } = await loadForPlan(svc); const plan = planImport({ source: s.id, rows: r.rows, existing, clubs, today: parisToday() }); const res = await applyPlan(svc, plan, { source: s.id, trigger: 'admin', publishNew: false }); msg += `${s.label} : ${res.created} créé(s) en brouillon, ${res.updated} mis à jour${r.errors.length ? `, ${r.errors.length} ignoré(s) (catégorie illisible)` : ''}. `; }
     catch (e) { await svc.from('tournoi_sync_logs').insert({ source: s.id, status: 'error', trigger: 'admin', finished_at: new Date().toISOString(), error_details: (e as Error).message.slice(0, 1000) }); msg += `${s.label} : échec. `; }
   }
   done(); go(`${to}/journal`, msg.trim());
