@@ -1,6 +1,8 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import Stats from '@/components/Stats';
+import ElitePublicHeader from '@/components/ElitePublicHeader';
+import './elite-public.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://www.coachpadeltoulouse.fr'),
@@ -13,10 +15,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="fr">
       <body>
-        <header className="topbar">
-          <a href="/" className="brand">Benjamin Lespes<small>COACH PADEL TOULOUSE</small></a>
-          <nav><a href="/">Retour au site</a></nav>
-        </header>
+        <ElitePublicHeader />
         {children}
         <Stats />
       </body>
