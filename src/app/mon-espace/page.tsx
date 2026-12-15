@@ -34,7 +34,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         <div className="eyebrow">Espace joueur</div>
         <h1>{profile?.first_name ? `Salut ${profile.first_name}` : 'Bienvenue'}</h1>
         <div style={{ marginTop: 14, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <a className="btn" href="/reservation">Réserver un cours</a>
+          <a className="btn" href="https://www.bookmycoach.pro/c/benjamin-lespes">Réserver un cours</a>
           {isAdmin && <a className="btn ghost" href="/admin/agenda">Espace coach</a>}
           <form action={signOut}><button className="btn ghost">Déconnexion</button></form>
         </div>
@@ -69,7 +69,7 @@ async function Seances(userId: string) {
   const Row = (r: any) => <tr key={r.id}><td><b>{r.sessions.course_types.label}</b><br /><span className="cap">{formatDay(r.sessions.starts_at)}</span> · {formatTime(r.sessions.starts_at)}</td><td>{euros(r.price_total_cents)}</td><td><span className={`badge ${r.status}`}>{STATUS_LABELS[r.status as BookingStatus]}</span></td></tr>;
   return <>
     <h2 style={{ marginBottom: 10 }}>À venir</h2>
-    {up.length ? <div className="panel scroll"><table><tbody>{up.map(Row)}</tbody></table></div> : <div className="panel empty">Aucune séance à venir. <a href="/reservation">Réserver un cours</a></div>}
+    {up.length ? <div className="panel scroll"><table><tbody>{up.map(Row)}</tbody></table></div> : <div className="panel empty">Aucune séance à venir. <a href="https://www.bookmycoach.pro/c/benjamin-lespes">Réserver un cours</a></div>}
     <h2 style={{ margin: '24px 0 10px' }}>Historique</h2>
     {past.length ? <div className="panel scroll"><table><tbody>{past.map(Row)}</tbody></table></div> : <div className="panel empty">Pas encore d’historique.</div>}
   </>;
