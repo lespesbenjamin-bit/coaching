@@ -7,7 +7,7 @@ import { stripeConfigured } from '@/lib/stripe';
 import AdminNav from '@/components/AdminNav';
 import Flash from '@/components/Flash';
 import ConfirmButton from '@/components/ConfirmButton';
-import { createManualVoucher, resendVoucher, cancelVoucher, redeemForCustomer } from './actions';
+import { createManualVoucher, resendVoucher, cancelVoucher, redeemForCustomer, redeemForNewCustomer } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Cartes cadeaux — administration', robots: { index: false, follow: false } };
@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
           {list.length === 0 ? <div className="panel empty">Aucun bon pour l’instant.</div> : <div className="panel scroll"><table><thead><tr><th>Bon</th><th>Acheteur</th><th>Statut</th><th /></tr></thead><tbody>
             {list.map(v => <tr key={v.id}><td><b>{v.label}</b><br /><span className="muted">{['paid', 'redeemed'].includes(v.status) ? formatCode(v.code) : '—'} · {euros(v.amount_cents)}{v.source === 'manual' ? ' · hors ligne' : ''}</span></td>
               <td>{v.buyer_name}<br /><span className="muted">{v.buyer_email}{v.recipient_name ? ` → ${v.recipient_name}` : ''}</span></td>
-              <td>{ST[v.status]}<br /><span className="muted">{v.status === 'paid' ? `jusqu’au ${day(v.expires_at)}${v.email_sent_at ? ' · e-mail envoyé' : ' · e-mail non envoyé'}` : v.status === 'redeemed' ? day(v.redeemed_at) : day(v.created_at)}</span></td>
+              <td>{ST[v.status]}{v.redeemed_by && <p><a href={`/admin/joueurs/fiche/${v.redeemed_by}`}>Fiche bénéficiaire</a></p>}<br /><span className="muted">{v.status === 'paid' ? `jusqu’au ${day(v.expires_at)}${v.email_sent_at ? ' · e-mail envoyé' : ' · e-mail non envoyé'}` : v.status === 'redeemed' ? day(v.redeemed_at) : day(v.created_at)}</span></td>
               <td><div className="row-actions">
                 {['paid', 'redeemed'].includes(v.status) && <a className="btn ghost" href={`/api/admin/vouchers/${v.id}/pdf`}>PDF</a>}
                 {v.status === 'paid' && <form action={resendVoucher}><input type="hidden" name="id" value={v.id} /><button className="btn ghost">Renvoyer</button></form>}
@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
             <label>Code<input name="code" required placeholder="XXXXX-XXXXX" /></label>
             <label>Joueur<select name="customer" required defaultValue=""><option value="" disabled>Choisir…</option>{((customers ?? []) as any[]).map(c => <option key={c.id} value={c.id}>{c.last_name} {c.first_name}</option>)}</select></label>
             <button className="btn">Ajouter les crédits</button></form>
-        </aside>
+        <form action={redeemForNewCustomer} className="form panel" style={{padding:16}}><h2>Attribuer à un nouveau bénéficiaire</h2><label>Code carte cadeau<input name="code" required placeholder="XXXXX-XXXXX" /></label><label>Prénom<input name="first" required maxLength={60}/></label><label>Nom<input name="last" required maxLength={60}/></label><p className="muted">Aucune coordonnée obligatoire. Utilisez la fiche existante si le joueur est déjà enregistré.</p><button className="btn">Créer le joueur et activer les crédits</button></form></aside>
       </div>
     </div></main>
   );

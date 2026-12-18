@@ -40,3 +40,13 @@ export async function redeemForCustomer(fd: FormData) {
   const M: Record<string, string> = { P0091: 'Code inconnu', P0092: 'Bon déjà utilisé', P0093: 'Bon non utilisable', P0094: 'Bon expiré' };
   revalidatePath(to); return go(to, error ? undefined : `${data.credits} crédit(s) ajouté(s) au joueur`, error ? (M[error.code ?? ''] ?? 'Impossible') : undefined);
 }
+
+export async function redeemForNewCustomer(fd: FormData) {
+  const svc = await guard();
+  const p = z.object({code:z.string().min(8).max(20),first:z.string().trim().min(1).max(60),last:z.string().trim().min(1).max(60)}).safeParse(Object.fromEntries(fd.entries()));
+  if(!p.success) return go(to,undefined,'Code, prénom et nom obligatoires');
+  const {data,error}=await svc.rpc('redeem_voucher_new_customer',{p_code:normalizeCode(p.data.code),p_first:p.data.first,p_last:p.data.last,p_by:null});
+  if(error) return go(to,undefined,error.code==='P0096'?'Ce joueur existe déjà : sélectionnez sa fiche.':'Carte non utilisable ou création impossible.');
+  revalidatePath('/admin/joueurs'); revalidatePath('/admin/packs'); revalidatePath(to);
+  return go(to,`${data.credits} crédit(s) attribué(s) au nouveau joueur`);
+}
