@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CalendarSync, ExternalCourse } from '@/lib/bookmycoach';
 import type { HistoricalCourse } from '@/lib/finance-history-calendar';
 import type { CalEvent } from '@/components/WeekGrid';
@@ -27,6 +27,7 @@ export default function AdminCalendar() {
   const [view, setView] = useState<'week' | 'month'>('week');
   const [anchor, setAnchor] = useState(() => dayKey(new Date().toISOString()));
   const [sessions, setSessions] = useState<S[]>([]);
+  const latestLoad = useRef(0);
   const [external, setExternal] = useState<CalendarSync>({status:'unconfigured',events:[]});
   const [historical,setHistorical]=useState<HistoricalCourse[]>([]);
   const [historyUnavailable,setHistoryUnavailable]=useState(false);
@@ -48,17 +49,28 @@ export default function AdminCalendar() {
   const weekStart = mondayOf(anchor); const monthFirst = anchor.slice(0, 7) + '-01';
   const range = view === 'week' ? [weekStart, addDays(weekStart, 6)] : [addDays(mondayOf(monthFirst), 0), addDays(mondayOf(monthFirst), 41)];
   const load = useCallback(async (signal?: AbortSignal) => {
+    const requestId = ++latestLoad.current;
     setLoading(true); setErr('');
     try {
       const r = await fetch(`/api/admin/calendar?from=${range[0]}&to=${range[1]}`, { cache: 'no-store', signal });
       if (!r.ok) throw new Error('Impossible de charger le calendrier.');
       const j = await r.json();
-      if (signal?.aborted) return;
+      if (signal?.aborted || requestId !== latestLoad.current) return;
       setHistorical(j.historical??[]);setHistoryUnavailable(!!j.historyUnavailable);setExternal(j.bookmycoach ?? {status:'unconfigured',events:[]}); setSessions(j.sessions); setUnavs(j.unavailabilities ?? []); setLoadedRange(range.join('/'));
-    } catch (e) { if (!signal?.aborted) setErr('Impossible de charger le calendrier.'); }
-    finally { if (!signal?.aborted) setLoading(false); }
+    } catch (e) { if (!signal?.aborted && requestId === latestLoad.current) setErr('Impossible de charger le calendrier.'); }
+    finally { if (!signal?.aborted && requestId === latestLoad.current) setLoading(false); }
   }, [range[0], range[1]]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const controller = new AbortController(); load(controller.signal); const timer = setInterval(() => { if (!document.hidden) load(controller.signal); }, 300000); return () => {clearInterval(timer); controller.abort();}; }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const refreshVisible = () => { if (!document.hidden) load(controller.signal); };
+    load(controller.signal);
+    const timer = setInterval(refreshVisible, 300000);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      clearInterval(timer); controller.abort(); latestLoad.current++;
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
+  }, [load]);
 
 
   const shift = (n: number) => view === 'week' ? setAnchor(addDays(anchor, 7 * n)) : setAnchor(addDays(monthFirst, n > 0 ? 32 : -1).slice(0, 8) + '01');
@@ -122,7 +134,7 @@ export default function AdminCalendar() {
       <MobilePlanning anchor={anchor} weekStart={weekStart} view={view} setView={setView} setAnchor={setAnchor} events={mobileEvents} ready={ready} err={err} sync={external.status} syncCount={externalCount} refresh={()=>load()} onEvent={onEvent} onEmpty={onEmpty}/>
       <div className="agenda-desktop">
       <div className="panel" style={{marginBottom:14,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
-        <strong>BookMyCoach</strong><span className="muted">{!ready?'Synchronisation…':external.status==='ok'?externalCount+' cours confirmés · synchronisé':external.status==='partial'?'Synchronisation partielle : certains événements ne sont pas pris en charge':external.status==='error'?'Synchronisation indisponible : ne pas considérer ces horaires comme libres':'Connexion à configurer dans Vercel'}</span><button className="btn ghost" onClick={()=>load()}>Actualiser</button>
+        <strong>BookMyCoach</strong><span className="muted">{!ready?'Synchronisation…':external.status==='ok'?externalCount+' cours confirmés · synchronisé'+(external.updatedAt?' à '+formatTime(external.updatedAt):''):external.status==='partial'?'Synchronisation partielle : certains événements ne sont pas pris en charge':external.status==='error'?'Synchronisation indisponible : ne pas considérer ces horaires comme libres':'Connexion à configurer dans Vercel'}</span><button className="btn ghost" onClick={()=>load()}>Actualiser</button>
       </div>
       {ready&&historyUnavailable&&<div className="notice warn">Historique financier incomplet ou indisponible.</div>}
       {ready&&conflicts.length>0&&<div className="notice warn">{conflicts.length} cours BookMyCoach chevauche(nt) un créneau interne. Vérifiez les disponibilités dans les deux outils.</div>}

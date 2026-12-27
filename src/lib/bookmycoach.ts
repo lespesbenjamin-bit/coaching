@@ -16,13 +16,28 @@ export function parseCalendar(raw:string,from:string,to:string):CalendarSync {
  if(calendar.name!=='vcalendar') throw new Error('Invalid calendar');
  for(const z of calendar.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(new ICAL.Timezone({component:z}));
  const map=new Map<string,ExternalCourse>(); let partial=false;
+ // Select the newest revision independent of VEVENT order. On equal revision, prefer cancellation.
+ const versions=new Map<string,{c:ICAL.Component; sequence:number; stamp:number; cancelled:boolean}>();
  for(const c of calendar.getAllSubcomponents('vevent')) {
    try {
     const uid=String(c.getFirstPropertyValue('uid')??'');
     if(!uid){partial=true;continue;}
-    const id='bmc:'+createHash('sha256').update(uid).digest('hex');
-    if(String(c.getFirstPropertyValue('status')).toUpperCase()==='CANCELLED'){map.delete(id);continue;}
     if(c.hasProperty('rrule')||c.hasProperty('rdate')||c.hasProperty('recurrence-id')){partial=true;continue;}
+    const id='bmc:'+createHash('sha256').update(uid).digest('hex');
+    const sequence=Number(c.getFirstPropertyValue('sequence')??0);
+    const rawStamp=c.getFirstPropertyValue('last-modified')??c.getFirstPropertyValue('dtstamp');
+    const stamp=rawStamp instanceof ICAL.Time?rawStamp.toJSDate().getTime():0;
+    if(!Number.isSafeInteger(sequence)||sequence<0||!Number.isFinite(stamp)){partial=true;continue;}
+    const cancelled=String(c.getFirstPropertyValue('status')).toUpperCase()==='CANCELLED';
+    const old=versions.get(id);
+    if(!old||sequence>old.sequence||sequence===old.sequence&&(stamp>old.stamp||stamp===old.stamp&&cancelled&&!old.cancelled)) versions.set(id,{c,sequence,stamp,cancelled});
+    else if(sequence===old.sequence&&stamp===old.stamp&&!cancelled&&!old.cancelled&&c.toString()!==old.c.toString()) partial=true;
+   }catch{partial=true;}
+ }
+ for(const [id,{c,cancelled}] of versions) {
+   try {
+    if(cancelled)continue;
+    if(String(c.getFirstPropertyValue('status')).toUpperCase()==='TENTATIVE'){partial=true;continue;}
     const e=new ICAL.Event(c);
     if(!e.startDate||!e.endDate||e.startDate.isDate||e.endDate.isDate){partial=true;continue;}
     const startsAt=iso(e.startDate,c.getFirstProperty('dtstart')),endsAt=iso(e.endDate,c.getFirstProperty('dtend')??c.getFirstProperty('dtstart'));
@@ -33,7 +48,7 @@ export function parseCalendar(raw:string,from:string,to:string):CalendarSync {
  return {status:partial?'partial':'ok',events:[...map.values()],updatedAt:new Date().toISOString()};
 }
 export async function readBookMyCoach(from:string,to:string):Promise<CalendarSync>{
- const secret=process.env.BOOKMYCOACH_CALENDAR_URL;
+ const secret=process.env.BOOKMYCOACH_CALENDAR_URL?.trim();
  if(!secret)return {status:'unconfigured',events:[]};
  try {
   const u=new URL(secret);
