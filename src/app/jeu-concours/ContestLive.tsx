@@ -1,53 +1,59 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { checkContestCode, type CheckResult } from './actions';
 
-type Props = { codes: string[]; winnerCodes: string[]; publishedAt: string | null; drawAt: string | null; closesAt: string };
+type Props = { count: number; publishedAt: string | null; drawAt: string | null };
 const dateLabel = (iso: string) => new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(iso));
 const normalize = (s: string) => s.trim().toUpperCase().replace(/\s/g,'');
-
-export default function ContestLive({ codes, winnerCodes, publishedAt, drawAt, closesAt }: Props) {
+const messages: Record<CheckResult, {title:string; text:string; icon:string}> = {
+  won: {title:'Félicitations !',text:'Ton numéro est gagnant ! Tu remportes 10 heures de coaching individuel. Benjamin contactera directement le titulaire du numéro par e-mail pour organiser la remise du lot.',icon:'🎉'},
+  lost: {title:'Pas cette fois…',text:'Ton numéro était bien éligible, mais n’est pas le numéro gagnant. Merci d’avoir participé et à bientôt sur les pistes !',icon:'♡'},
+  waiting: {title:'Encore un peu de patience',text:'Ton numéro est enregistré. Ton résultat sera disponible après validation du tirage officiel. Reviens sur cette page plus tard.',icon:'◷'},
+  invalid: {title:'Numéro introuvable',text:'Vérifie le numéro de concours reçu dans ton e-mail, et non le code d’utilisation de ta carte cadeau. Si besoin, contacte Benjamin.',icon:'?'},
+  unavailable: {title:'Vérification indisponible',text:'Le service ne peut pas vérifier ton résultat pour le moment. Réessaie dans quelques instants.',icon:'!'},
+};
+export default function ContestLive({ count, publishedAt, drawAt }: Props) {
   const router = useRouter();
-  const [now, setNow] = useState<number|null>(null);
-  const [input, setInput] = useState('');
-  const [checked, setChecked] = useState<string|null>(null);
-  const [display, setDisplay] = useState('');
-  const [rolling, setRolling] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>|null>(null);
-  const winner = winnerCodes[0] ?? '';
-  const published = !!publishedAt && !!winner;
-  useEffect(() => { setNow(Date.now()); const clock = setInterval(()=>setNow(Date.now()),1000); const refresh=setInterval(()=>router.refresh(),15000); return ()=>{clearInterval(clock);clearInterval(refresh);} }, [router]);
-  useEffect(()=>()=>{if(timer.current) clearTimeout(timer.current)},[]);
-  // Animation de présentation uniquement : le code final a déjà été validé côté serveur.
-  const replay = () => {
-    if (!published || rolling) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || codes.length < 2) {setDisplay(winner); return;}
-    setRolling(true); let i=0;
-    const step=()=>{if(i>=36){setDisplay(winner);setRolling(false);return;}setDisplay(codes[Math.floor(Math.random()*codes.length)]);i++;timer.current=setTimeout(step,45+Math.pow(i/36,4)*215);};
-    step();
+  const [now,setNow] = useState<number|null>(null);
+  const [input,setInput] = useState('');
+  const [result,setResult] = useState<CheckResult|null>(null);
+  const [checked,setChecked] = useState('');
+  const [pending,setPending] = useState(false);
+  const busy = useRef(false);
+  const alive = useRef(true);
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(()=>{alive.current=true;setNow(Date.now());const clock=setInterval(()=>setNow(Date.now()),1000);const refresh=setInterval(()=>router.refresh(),15000);return()=>{alive.current=false;clearInterval(clock);clearInterval(refresh);};},[router]);
+  useEffect(()=>{if(result) resultRef.current?.focus();},[result]);
+  const check = async () => {
+    if (busy.current) return;
+    const code=normalize(input);
+    if(!code) return;
+    busy.current=true;setChecked(code);setResult(null);setPending(true);
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const suspense=new Promise<void>(resolve=>setTimeout(resolve,reduced?0:2200));
+    let outcome:CheckResult='unavailable';
+    try {const [response]=await Promise.all([checkContestCode(code),suspense]);outcome=response;} catch {await suspense;}
+    if(alive.current){setResult(outcome);setPending(false);}
+    busy.current=false;
   };
-  const seconds = now !== null && drawAt ? Math.max(0,Math.floor((new Date(drawAt).getTime()-now)/1000)) : 0;
-  const future = !!drawAt && now!==null && seconds>0;
-  const oldDate = !!drawAt && now!==null && new Date(drawAt).getTime()<=now;
-  const duration = [Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];
-  const found=checked!==null && codes.includes(checked);
-  return <>
-    <div className="xmas-stage" aria-label="Suivi du tirage">
-      <p className="xmas-kicker">{published?'Résultat officiel':'Le grand tirage'}</p>
-      <h2>{published?'Félicitations !':future&&drawAt?dateLabel(drawAt):oldDate?'Résultat en attente de publication':'Date du tirage à confirmer'}</h2>
-      <div className={'xmas-slot'+(rolling?' rolling':'')}><small>{published?'NUMÉRO GAGNANT':'NUMÉRO GAGNANT À VENIR'}</small><strong>{published?(display||winner):'NOEL26-••••'}</strong></div>
-      {published ? <><p className="xmas-note">Résultat validé le {dateLabel(publishedAt!)}. Le gagnant sera contacté par e-mail.</p><button className="xmas-ghost" onClick={replay} disabled={rolling}>Rejouer l’animation</button></>:
-        <>{future&&<div className="xmas-countdown">{duration.map((v,i)=><div key={i}><strong>{String(v).padStart(2,'0')}</strong><span>{['Jours','Heures','Minutes','Secondes'][i]}</span></div>)}</div>}
-        <p className="xmas-note">{codes.length} numéros éligibles · {now!==null&&new Date(closesAt).getTime()<=now?'Participations terminées':'Concours en cours'}</p>
-        <p className="xmas-note">{oldDate?'Le résultat sera affiché ici dès validation du tirage.':'La page se met à jour automatiquement.'}</p></>}
+  const seconds=now!==null&&drawAt?Math.max(0,Math.floor((new Date(drawAt).getTime()-now)/1000)):0;
+  const future=!!drawAt&&now!==null&&seconds>0;
+  const duration=[Math.floor(seconds/86400),Math.floor(seconds%86400/3600),Math.floor(seconds%3600/60),seconds%60];
+  const msg=result ? messages[result] : null;
+  return <section className="xmas-stage xmas-personal" id="mon-numero" aria-label="Découvre ton résultat">
+    <p className="xmas-kicker">{publishedAt?'Résultats disponibles':'Le grand tirage'}</p>
+    <h2>{publishedAt?'Ton numéro. Ton résultat.':'Le tirage est en attente'}</h2>
+    {!publishedAt&&future&&drawAt&&<><p className="xmas-note">{dateLabel(drawAt)} (heure de Paris)</p><div className="xmas-countdown">{duration.map((v,i)=><div key={i}><strong>{String(v).padStart(2,'0')}</strong><span>{['Jours','Heures','Minutes','Secondes'][i]}</span></div>)}</div></>}
+    <form className="xmas-checkform" onSubmit={e=>{e.preventDefault();void check();}}>
+      <label htmlFor="xmas-code">Ton numéro de participation</label>
+      <input id="xmas-code" placeholder="NOEL26-XXXX" value={input} maxLength={24} autoComplete="off" autoCapitalize="characters" spellCheck={false} required disabled={pending} onChange={e=>{setInput(e.target.value.toUpperCase());setResult(null);setChecked('');}}/>
+      <button type="submit" className="xmas-cta" disabled={pending||!input.trim()}>{pending?'Vérification en cours…':'Découvrir mon résultat'}</button>
+    </form>
+    <div className={'xmas-reveal'+(pending?' xmas-reveal-loading':'')+(result==='won'?' xmas-reveal-won':'')} ref={resultRef} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true">
+      {pending?<><div className="xmas-gift" aria-hidden="true">🎁</div><strong>Le suspense…</strong><p>Vérification de ton numéro</p><div className="xmas-progress" aria-hidden="true"><span/></div></>:msg?<><div className="xmas-result-icon" aria-hidden="true">{msg.icon}</div><strong>{msg.title}</strong><p className="xmas-checked">{checked}</p><p>{msg.text}</p>{result==='won'&&<div className="xmas-confetti" aria-hidden="true">{Array.from({length:18},(_,i)=><i key={i} style={{left:(i*17%100)+'%',animationDelay:(i%6*.09)+'s',background:['#d9ff3f','#fff','#e8c77d'][i%3]}}/>)}</div>}</>:<><div className="xmas-gift" aria-hidden="true">🎁</div><strong>Le cadeau de Noël t’attend</strong><p>{publishedAt?'Saisis ton numéro pour découvrir si tu as gagné.':'Tu peux vérifier ton inscription dès maintenant.'}</p></>}
     </div>
-    <section className="xmas-verify" id="mon-numero">
-      <div><p className="xmas-kicker">Vérification</p><h2>Mon numéro de participation</h2><p>Retrouve les numéros dans l’e-mail de confirmation de ta carte cadeau. Saisis uniquement un numéro de concours NOEL26, jamais le code d’utilisation de ta carte.</p></div>
-      <form onSubmit={e=>{e.preventDefault();setChecked(normalize(input))}}>
-        <label htmlFor="xmas-code">Numéro de concours</label><div className="xmas-formline"><input id="xmas-code" placeholder="NOEL26-0001" maxLength={24} value={input} onChange={e=>{setInput(e.target.value);setChecked(null)}} required/><button className="xmas-cta" type="submit">Vérifier</button></div>
-        {checked!==null&&<p role="status" className={found?'xmas-ok':'xmas-fail'}>{found?(published?(winnerCodes.includes(checked)?'Félicitations, ce numéro est gagnant ! Le titulaire sera contacté par e-mail.':'Ce numéro était éligible, mais n’a pas remporté le lot.'):'Ce numéro figure bien dans la liste des tickets éligibles.'):'Ce numéro ne figure pas dans les tickets éligibles. Vérifie ton e-mail de participation ou contacte Benjamin.'}</p>}
-      </form>
-      <details className="xmas-codes"><summary>Consulter les {codes.length} numéros éligibles (liste anonyme)</summary><div>{codes.map(code=><span key={code}>{code}</span>)}</div></details>
-    </section>
-  </>;
+    <p className="xmas-note">{count} numéros éligibles · {publishedAt?'Tirage officiel validé':'Résultat à venir'}</p>
+    <p className="xmas-note">Plusieurs numéros ? Vérifie-les un à un. Utilise uniquement ton numéro de concours, jamais le code de ta carte cadeau.</p>
+  </section>;
 }
