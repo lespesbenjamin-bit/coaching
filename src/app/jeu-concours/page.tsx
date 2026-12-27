@@ -36,6 +36,7 @@ export default async function Page() {
     const prize = c.prize_value_cents == null ? null : new Intl.NumberFormat('fr-FR', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(c.prize_value_cents/100);
     const rulesUrl = c.rules_url?.startsWith('/') && !c.rules_url.startsWith('//') ? c.rules_url : '/reglement-jeu-concours';
     return <main className="xmas-contest">
+      <header className="xmas-brand"><a href="/" aria-label="Accueil Coach Padel Toulouse"><span className="xmas-bl">BL</span><span>Benjamin Lespes<small>COACH PADEL TOULOUSE</small></span></a><span>Jeu concours de Noël</span></header>
       <section className="xmas-hero">
         <div className="xmas-copy">
           <p className="xmas-kicker">Coach Padel Toulouse · Noël 2026</p>
