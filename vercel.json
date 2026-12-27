@@ -1,5 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "crons": [{ "path": "/api/cron/tournois-sync", "schedule": "17 4 * * *" }]
+  "crons": [
+    {
+      "path": "/api/cron/tournois-sync",
+      "schedule": "17 4 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "fix/calendar-sync-isolated": false
+    }
+  }
 }

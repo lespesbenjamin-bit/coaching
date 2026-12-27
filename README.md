@@ -31,3 +31,15 @@ Site vitrine statique (dans `public/`, URL inchangées) + module de réservation
 - Pages admin : `/admin` (tableau de bord), `/admin/agenda`, `/admin/groupes`, `/admin/seances/[id]`, `/admin/joueurs` (+ `fiche/[id]`), `/admin/packs`, `/admin/parametres`.
 - Crédits : journal en ajout seul `credit_transactions` ; solde = somme des mouvements (`v_credit_balance`). Règles (délai d'annulation 24 h par défaut, absence non justifiée, réservation immédiate du crédit) dans `app_settings`.
 - Tests SQL (PostgreSQL jetable, jamais la production) : `tests/sql/run.sh` — 71 vérifications (groupes, cycles, crédits, présences, rattrapages, sécurité, non-régression Sprint 1).
+
+## Abonnement iCloud du coach (correctif proposé)
+- Aucun changement de schéma, aucun import ni écriture. Le flux lit la base et BookMyCoach à chaque requête.
+- Configurer `BOOKMYCOACH_CALENDAR_URL` et un jeton indépendant `COACH_CALENDAR_TOKEN` (par exemple `openssl rand -hex 32`). Ne jamais committer ces valeurs.
+- Dans Espace coach → Paramètres → Synchronisation des agendas, copier le lien privé. S'abonner depuis Calendrier Mac/iPhone à `https://coachpadeltoulouse.fr/api/calendar/coach?token=JETON` (abonnement, pas import de fichier). Choisir iCloud si proposé pour partager l'abonnement entre appareils. Fréquence réelle contrôlée par Apple.
+- Ce lien est un secret porteur d'accès. Ne pas le transmettre par mail ou chat ni dans les logs/analytics ; vérifier la politique de logs de l'hébergeur et renouveler le jeton s'il fuit. Le flux n'inclut ni noms clients, ni notes, ni coordonnées, ni prix.
+- Fenêtre glissante -30/+365 jours. Inclut groupes, séances réservées (demandes en attente marquées provisoires), blocages et tournois du module finances dont l'horaire est déterminable. Exclut créneaux libres, annulations, séances suspendues et archives coaching financières. Les événements déplacés gardent le même UID.
+- Si BookMyCoach, une requête DB ou la limite de lecture échoue, le flux répond 503 plutôt que de présenter un agenda incomplet. Les récurrences BookMyCoach restent non prises en charge : vérifier un vrai flux anonymisé avant mise en production. Lecture paginée par identifiant, avec une limite de sécurité de 10 000 lignes par source.
+- Les chevauchements entre sources ne sont jamais fusionnés par simple horaire : deux réservations distinctes peuvent être un vrai conflit. Ils restent visibles. Aucune disponibilité BookMyCoach n'est modifiée.
+- Tester en environnement isolé sans secrets ni données de production avant déploiement.
+
+La branche `fix/calendar-sync-isolated` désactive explicitement les déploiements Git automatiques Vercel; ne pas fusionner avant validation.

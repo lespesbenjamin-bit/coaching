@@ -7,3 +7,15 @@ describe('BookMyCoach calendar',()=>{
  it('ignores cancelled events',()=>expect(parseCalendar(wrap(event('1','STATUS:CANCELLED\r\n')),'2026-12-10','2026-12-11').events).toEqual([]));
  it('converts Paris local time',()=>expect(parseCalendar(wrap(event('1').replace('DTSTART:20261210T090000Z','DTSTART;TZID=Europe/Paris:20261210T090000').replace('DTEND:20261210T100000Z','DTEND;TZID=Europe/Paris:20261210T100000')),'2026-12-10','2026-12-11').events[0].startsAt).toBe('2026-12-10T08:00:00.000Z'));
 });
+
+describe('BookMyCoach revisions',()=>{
+ it('ignores a stale confirmation following a cancellation',()=>{
+   const r=parseCalendar(wrap(event('same','SEQUENCE:2\r\nSTATUS:CANCELLED\r\n')+'\r\n'+event('same','SEQUENCE:1\r\n')),'2026-12-10','2026-12-11');
+   expect(r.events).toEqual([]);expect(r.status).toBe('ok');
+ });
+ it('keeps the newest reschedule independent of order',()=>{
+   const newer=event('same','SEQUENCE:2\r\n').replace('T090000Z','T110000Z').replace('T100000Z','T120000Z');
+   const r=parseCalendar(wrap(newer+'\r\n'+event('same','SEQUENCE:1\r\n')),'2026-12-10','2026-12-11');
+   expect(r.events).toHaveLength(1);expect(r.events[0].startsAt).toBe('2026-12-10T11:00:00.000Z');
+ });
+});

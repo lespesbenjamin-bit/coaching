@@ -3,6 +3,8 @@ import { getAdminUser } from '@/lib/auth';
 import { serviceClient } from '@/lib/supabase/admin';
 import AdminNav from '@/components/AdminNav';
 import Flash from '@/components/Flash';
+import CalendarSubscription from './CalendarSubscription';
+import { validCalendarToken } from '@/lib/coach-calendar-feed';
 import { saveSettings } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ o
       <AdminNav current="parametres" />
       <h1 style={{ fontSize: 30, marginBottom: 16 }}>Paramètres</h1>
       <Flash ok={sp.ok} err={sp.err} />
+      <CalendarSubscription configured={validCalendarToken(process.env.COACH_CALENDAR_TOKEN)} bookmycoachConfigured={!!process.env.BOOKMYCOACH_CALENDAR_URL?.trim()} />
       <form action={saveSettings} className="form panel" style={{ padding: 20, maxWidth: 640 }}>
         <h3 className="full">Règles des crédits</h3>
         <label className="full">Délai d’annulation gratuite (heures avant la séance)<input name="cancel_deadline_hours" type="number" min={0} max={720} defaultValue={Number(s.cancel_deadline_hours ?? 24)} required /></label>
