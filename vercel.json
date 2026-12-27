@@ -9,7 +9,8 @@
   ],
   "git": {
     "deploymentEnabled": {
-      "fix/calendar-sync-isolated": false
+      "fix/calendar-sync-isolated": false,
+      "feat/concours-noel-public": false
     }
   }
 }
