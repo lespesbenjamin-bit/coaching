@@ -7,7 +7,7 @@ import Flash from '@/components/Flash';
 import ConfirmButton from '@/components/ConfirmButton';
 import { CONTEST_COLS, aggregate, loadTickets, type TicketFull } from '@/lib/contests-data';
 import { fmtDateTime, paris, type Contest } from '@/lib/contests';
-import { saveContest, closeContest, addFreeTicket, runDraw, validateDraw, voidDraw, notifyWinner } from './actions';
+import { saveContest, closeContest, addFreeTicket, runDraw, validateDraw, voidDraw, notifyWinner, repairPurchaseTickets } from './actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Jeux concours — administration', robots: { index: false, follow: false } };
@@ -34,6 +34,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
   const exp = (kind: string) => <>{' '}<a className="btn ghost" href={`/api/admin/contests/${c.id}/export?kind=${kind}&format=csv`}>CSV</a> <a className="btn ghost" href={`/api/admin/contests/${c.id}/export?kind=${kind}&format=xlsx`}>Excel</a></>;
   const q = (sp.q ?? '').trim().toLowerCase(); const shown = q ? tickets.filter(t => (t.code + t.buyer_name + t.buyer_email_norm).toLowerCase().includes(q)) : tickets;
   const open = ['active', 'scheduled'].includes(c.status); const official = ((draws ?? []) as unknown as DrawRow[]).find(d => d.kind === 'official' && !d.voided_at);
+  const missing = open && tab==='tickets' ? await svc.from('gift_vouchers').select('id,buyer_name,buyer_email,label,paid_at,product_code').in('status',['paid','redeemed']).gte('paid_at',c.starts_at).lt('paid_at',c.closes_at).order('paid_at').limit(1000) : null;
+  const existingVoucherIds = new Set(tickets.map(t=>t.voucher_id).filter(Boolean));
+  const candidates = (missing?.data??[]).filter(v=>!existingVoucherIds.has(v.id)&&ruleOf(v.product_code)>0);
   const who = (id: string) => { const t = byId.get(id); return t ? `${t.buyer_name} — ${t.code} — ${t.buyer_email_norm}` : id; };
   return (
     <main className="main"><div className="wrap">
@@ -61,12 +64,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ i
       </>}
 
       {tab === 'participants' && <div className="panel scroll"><p>{people.length} personne(s) · exports{exp('participants')}</p>
-        <table><thead><tr><th>Participant</th><th>Achats</th><th>Tickets</th><th>Montant</th><th>Numéros</th></tr></thead><tbody>
-          {people.map(p => <tr key={p.email}><td><b>{p.name}</b><br /><span className="muted">{p.email}{p.phone ? ` · ${p.phone}` : ''}</span></td><td>{p.purchases}</td><td>{p.valid}{p.cancelled ? <span className="muted"> (+{p.cancelled} annulé{p.cancelled > 1 ? 's' : ''})</span> : null}</td><td>{euros(p.amount_cents)}</td><td className="muted">{p.codes.join(', ')}</td></tr>)}
+        <table><thead><tr><th>Participant</th><th>Achats</th><th>Tickets</th><th>Montant</th><th>Numéros</th><th>Pièce jointe privée</th></tr></thead><tbody>
+          {people.map(p => <tr key={p.email}><td><b>{p.name}</b><br /><span className="muted">{p.email}{p.phone ? ` · ${p.phone}` : ''}</span></td><td>{p.purchases}</td><td>{p.valid}{p.cancelled ? <span className="muted"> (+{p.cancelled} annulé{p.cancelled > 1 ? 's' : ''})</span> : null}</td><td>{euros(p.amount_cents)}</td><td className="muted">{p.codes.join(', ')}</td><td>{p.valid>0 && <a className="btn ghost" href={`/api/admin/contests/${c.id}/participant-pdf?ticket=${tickets.find(t=>t.buyer_email_norm===p.email&&t.status==='valid')?.id}`}>PDF des numéros</a>}</td></tr>)}
         </tbody></table></div>}
 
       {tab === 'tickets' && <>
         <div className="panel"><form method="get" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="tab" value="tickets" /><input name="q" defaultValue={sp.q ?? ''} placeholder="Numéro, nom ou e-mail" aria-label="Rechercher" /><button className="btn">Rechercher</button>{exp('tickets')}</form></div>
+        {open && <div className="panel"><h3>Achats sans ticket — régularisation</h3><p className="muted">Vérifiez les achats réels. Ne sélectionnez ni vos propres bons ni les achats non éligibles. Aucun e-mail n’est envoyé automatiquement.</p>{missing?.error?<p>Recherche indisponible.</p>:candidates.length===0?<p>Aucun bon à régulariser trouvé.</p>:<table><thead><tr><th>Acheteur</th><th>Formule</th><th>Date</th><th>Tickets</th><th>Action</th></tr></thead><tbody>{candidates.map(v=><tr key={v.id}><td>{v.buyer_name}<br/><span className="muted">{v.buyer_email}</span></td><td>{v.label}</td><td>{fmtDateTime(v.paid_at)}</td><td>{ruleOf(v.product_code)}</td><td><form action={repairPurchaseTickets}><input type="hidden" name="id" value={c.id}/><input type="hidden" name="voucher" value={v.id}/><ConfirmButton message="Rattacher ces tickets à cet achat réel, sans envoyer de mail ?">Régulariser</ConfirmButton></form></td></tr>)}</tbody></table>}</div>}
         {open && <div className="panel"><h3>Participation gratuite (règlement, article 4.2)</h3><p className="muted">À saisir après réception de la demande par e-mail : une chance par adresse.</p>
           <form action={addFreeTicket} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input type="hidden" name="id" value={c.id} /><input name="name" required placeholder="Nom et prénom" /><input name="email" type="email" required placeholder="E-mail" /><input name="phone" placeholder="Téléphone (facultatif)" /><button className="btn">Ajouter</button></form></div>}
         <div className="panel scroll"><p>{shown.length} ticket(s)</p><table><thead><tr><th>Numéro</th><th>Participant</th><th>Origine</th><th>Statut</th><th>Date</th></tr></thead><tbody>

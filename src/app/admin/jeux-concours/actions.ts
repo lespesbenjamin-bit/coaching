@@ -86,3 +86,23 @@ export async function notifyWinner(fd: FormData) {
   await svc.rpc('contest_log', { p_contest: id, p_actor: 'administration', p_action: 'winner_notified', p_detail: { rank, role: w.role, code: t.code } });
   revalidatePath(base); return back(id, 'tirage', `${w.role === 'winner' ? 'Gagnant' : 'Remplaçant'} prévenu : ${t.buyer_email_norm}`);
 }
+
+/** Régularise un achat existant sélectionné par le coach, avant la clôture. Aucun envoi de mail. */
+export async function repairPurchaseTickets(fd: FormData) {
+  const svc = await guard(); const id = uuid.parse(fd.get('id')); const voucher = uuid.parse(fd.get('voucher'));
+  const [{data:c,error:ce},{data:v,error:ve}] = await Promise.all([
+    svc.from('contests').select('id,status,starts_at,closes_at').eq('id',id).single(),
+    svc.from('gift_vouchers').select('id,status,paid_at,product_code').eq('id',voucher).single(),
+  ]);
+  if (ce||ve||!c||!v||!['active','scheduled'].includes(c.status)||!['paid','redeemed'].includes(v.status)||!v.paid_at||Date.parse(v.paid_at)<Date.parse(c.starts_at)||Date.parse(v.paid_at)>=Date.parse(c.closes_at)) return back(id,'tickets',undefined,'Achat non éligible ou concours clôturé.');
+  const {data:rule,error:re}=await svc.from('contest_rules').select('tickets').eq('contest_id',id).eq('product_code',v.product_code).maybeSingle();
+  if(re||!rule||rule.tickets<1) return back(id,'tickets',undefined,'Formule non éligible.');
+  const {data:matching,error:me}=await svc.from('contests').select('id,contest_rules!inner(product_code)').in('status',['scheduled','active']).lte('starts_at',v.paid_at).gt('closes_at',v.paid_at).eq('contest_rules.product_code',v.product_code).order('starts_at',{ascending:false}).limit(1);
+  if(me||matching?.[0]?.id!==id) return back(id,'tickets',undefined,'Concours ambigu : aucune modification.');
+  const {data,error}=await svc.rpc('issue_contest_tickets',{p_voucher:voucher});
+  if(error) return back(id,'tickets',undefined,fail(error));
+  if(!data?.issued && !data?.already) return back(id,'tickets',undefined,'Aucun ticket attribué.');
+  const {count,error:te}=await svc.from('contest_tickets').select('id',{count:'exact',head:true}).eq('voucher_id',voucher).eq('contest_id',id).eq('status','valid');
+  if(te||count!==rule.tickets) return back(id,'tickets',undefined,'Nombre à vérifier avant de clôturer.');
+  revalidatePath(base); return back(id,'tickets',`${count} ticket(s) valides liés au bon. Aucun e-mail envoyé.`);
+}
